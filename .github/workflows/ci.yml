@@ -18,17 +18,17 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Tests (every portal; support on SQLite)
+      - name: Tests (every portal; support and store on SQLite)
         run: npm test
       - name: Sample build of downloads (no GitHub calls)
         run: npm run build:downloads:sample
       - name: Shell scripts parse
-        run: for f in deploy/vps/*.sh; do bash -n "$f"; done
+        run: for f in deploy/*.sh deploy/vps/*.sh; do bash -n "$f"; done
       - name: PM2 files parse
         run: for f in deploy/vps/*/ecosystem.config.cjs; do node -e "require('./$f')"; done
 
-  # The support portal's tests again, on what the server runs: MySQL 8 and Node 20.
-  support-mysql:
+  # The support and store tests again, on what the server runs: MySQL 8 and Node 20. Each gets its own empty database.
+  portals-mysql:
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -58,3 +58,14 @@ jobs:
           DB_PASSWORD: ci-only
           DB_NAME: ooa_support_test
         run: npm test --workspace apps/support
+      - name: A database for the store tests
+        run: mysql -h 127.0.0.1 -uroot -pci-root-only -e "CREATE DATABASE ooa_store_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; GRANT ALL ON ooa_store_test.* TO 'ooa_support'@'%';"
+      - name: Store tests on MySQL
+        env:
+          TEST_DB: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: ooa_support
+          DB_PASSWORD: ci-only
+          DB_NAME: ooa_store_test
+        run: npm test --workspace apps/store

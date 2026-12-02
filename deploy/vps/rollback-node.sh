@@ -5,8 +5,8 @@
 # Usage: rollback-node.sh <app> [release-id]   (no id: the release before the current one)
 set -euo pipefail
 
-APP="${1:?app missing (support)}"
-case "$APP" in support) PORT=3101 ;; *) echo "Not a Node portal: $APP" >&2; exit 2 ;; esac
+APP="${1:?app missing (support or store)}"
+case "$APP" in support) PORT=3101 ;; store) PORT=3102 ;; *) echo "Not a Node portal: $APP" >&2; exit 2 ;; esac
 BASE="/srv/portals/$APP"
 CURRENT="$(readlink -f "$BASE/current" 2>/dev/null || true)"
 

@@ -22,7 +22,7 @@ Domains > `oneofficeautomation.com` > DNS / Nameservers > Manage DNS records. Ad
 |---|---|---|---|
 | A | `downloads` | the VPS IP address (the same as the main site's `@` record) | 14400 |
 
-Add `docs`, `support` and `store` the same way when each is built (each section below says when). If the domain's DNS is on Cloudflare, add the records
+Add `docs`, `support` and `store` the same way (each section below says when). If the domain's DNS is on Cloudflare, add the records
 there instead (proxy off until the certificate is issued).
 
 Check from your PC: `nslookup downloads.oneofficeautomation.com` should give the VPS IP address.
@@ -142,3 +142,38 @@ Only e-mail addresses the provider has confirmed are accepted; a new person stil
   gunzip -c /srv/portals/support/backups/<file>.sql.gz | sudo mysql ooa_support
   sudo -u deploy pm2 start ooa-portal-support
   ```
+
+## Adding the store (store.oneofficeautomation.com)
+
+The store is a Node app like support (PM2 process `ooa-portal-store` on `127.0.0.1:3102`, behind nginx) with its own
+MySQL database `ooa_store` and database user. What it holds and how the catalogue is signed: `apps/store/README.md`.
+
+1. DNS: an **A** record `store` pointing at the VPS IP address.
+2. On the VPS (root): `git pull` in the Portals folder, then
+   ```
+   sudo bash setup-portals.sh store
+   sudo certbot --nginx -d store.oneofficeautomation.com
+   ```
+   This creates `/srv/portals/store` (releases, `shared/store.env`, `shared/data` for uploaded files and the signed
+   catalogue, `backups`), the database and its user, a setup token, a nightly database backup at 02:20 and the nginx site
+   (uploads up to 60 MB).
+3. Actions > **Deploy store** > Run workflow (`deploy`). After that it runs on every change to `apps/store` or the
+   shared core.
+4. Create the first administrator at https://store.oneofficeautomation.com/setup with `STORE_SETUP_TOKEN` from
+   `/srv/portals/store/shared/store.env`, then delete that line and reload:
+   ```
+   sudo -u deploy pm2 reload ooa-portal-store --update-env
+   ```
+5. Sign in. Invite the reviewers with the **Store reviewer** role (**Setup > People and their roles**), add the staff
+   who publish as members of the **ONEOFFICEAUTOMATION** publisher (its page > Manage; administrators publish for it
+   anyway), check the categories and licences under **Setup > Lists**, and add the publisher's toolkit key there if
+   ONEOFFICEAUTOMATION publishes toolkits.
+6. Mail and Google / GitHub sign-in as for support, in `store.env`, with `store` in the addresses (for example
+   `https://store.oneofficeautomation.com/oauth/google/callback`).
+7. When templates are approved: **Review > Signed template catalogue**, download the folder, sign it on the vendor PC
+   (`ooa release templates ...`), upload `templates.json`. The product reads it from
+   `https://store.oneofficeautomation.com/catalogue/templates.json` (Settings > General > Template catalogue).
+
+Backups and going back work as for support, with `store` in place of `support`: database in
+`/srv/portals/store/backups`, uploaded files and the catalogue in `/srv/portals/store/shared/data`, rollback with
+Actions > Deploy store > `rollback` or `sudo -u deploy /srv/portals/bin/rollback-node.sh store [release]`.

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Runs on the VPS (installed at /srv/portals/bin/deploy-node.sh). Activates a new release of a Node portal (support,
-# later store): unpack, back up its database, switch the "current" link, reload the PM2 process, check /healthz.
+# store): unpack, back up its database, switch the "current" link, reload the PM2 process, check /healthz.
 # If the check fails, the previous release is put back. The release archive carries its own production dependencies
 # (built in GitHub Actions), so nothing is downloaded here.
 # The app adds new tables and columns itself when it starts; they are additive, so the previous release still runs on them.
 # Usage: deploy-node.sh <app> <release-id>   (the archive must already be at /srv/portals/<app>/incoming/<release-id>.tgz)
 set -euo pipefail
 
-APP="${1:?app missing (support)}"
+APP="${1:?app missing (support or store)}"
 ID="${2:?release id missing}"
-case "$APP" in support) PORT=3101 ;; *) echo "Not a Node portal: $APP" >&2; exit 2 ;; esac
+case "$APP" in support) PORT=3101 ;; store) PORT=3102 ;; *) echo "Not a Node portal: $APP" >&2; exit 2 ;; esac
 case "$ID" in *[!A-Za-z0-9._-]*|'') echo "Bad release id: $ID" >&2; exit 2 ;; esac
 
 BASE="/srv/portals/$APP"

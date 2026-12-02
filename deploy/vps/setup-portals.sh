@@ -2,16 +2,16 @@
 # One-time setup of the portals on the VPS that already runs the main website. Run as root:
 #   git clone https://github.com/OneOfficeautomation-Private-Limited/OneOfficeAutomation-Portals
 #   cd OneOfficeAutomation-Portals/deploy/vps
-#   sudo bash setup-portals.sh downloads docs support      (store later, when it is built)
+#   sudo bash setup-portals.sh downloads docs support store
 # Read it first. It changes nothing of the main website: it does not edit /etc/nginx/sites-available/ooa, /srv/ooa,
 # the main database, the main PM2 process or the firewall. It needs the main website's setup to have run (nginx, certbot,
-# Node, PM2, MySQL and the deploy user). For support it adds its own database and database user.
+# Node, PM2, MySQL and the deploy user). For support and store it adds each one's own database and database user.
 # Safe to run again: it only adds what is missing and refreshes the scripts and the nginx site of the named portals.
 # It never replaces a settings file or a database password that already exists.
 set -euo pipefail
 
 [ "$(id -u)" = 0 ] || { echo "Run as root (sudo)." >&2; exit 1; }
-[ $# -ge 1 ] || { echo "Usage: setup-portals.sh <portal>...   portals: downloads docs support" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "Usage: setup-portals.sh <portal>...   portals: downloads docs support store" >&2; exit 2; }
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BASE=/srv/portals
@@ -56,8 +56,9 @@ setup_static() { # downloads, docs
 
 skip() { echo "!! $1; $APP skipped." >&2; }
 
-setup_node() { # support (store later): PM2 process, own database, settings file, nightly backup
-  local APP="$1" PORT="$2" DBNAME="ooa_$1" DBUSER="ooa_$1"
+setup_node() { # support, store: PM2 process, own database, settings file, nightly backup
+  local APP="$1" PORT="$2" DBNAME="ooa_$1" DBUSER="ooa_$1" V
+  V="$(echo "$1" | tr '[:lower:]' '[:upper:]')"   # SUPPORT_..., STORE_...
   local D="$BASE/$APP" ENVF="$BASE/$APP/shared/$APP.env"
 
   command -v node >/dev/null || { skip "Node is missing (the main website's setup installs it)"; return 0; }
@@ -83,12 +84,12 @@ setup_node() { # support (store later): PM2 process, own database, settings file
       cat > "$ENVF" <<EOF
 # Settings for $APP.oneofficeautomation.com. Only the deploy user can read this file. Never commit it.
 # After a change: pm2 reload ooa-portal-$APP --update-env   (as the deploy user)
-SUPPORT_BASE_URL=https://$APP.oneofficeautomation.com
-SUPPORT_HOST=127.0.0.1
-SUPPORT_PORT=$PORT
-SUPPORT_DATA_DIR=$D/shared/data
+${V}_BASE_URL=https://$APP.oneofficeautomation.com
+${V}_HOST=127.0.0.1
+${V}_PORT=$PORT
+${V}_DATA_DIR=$D/shared/data
 # Creates the first administrator at https://$APP.oneofficeautomation.com/setup. Delete this line afterwards.
-SUPPORT_SETUP_TOKEN=$SETUP
+${V}_SETUP_TOKEN=$SETUP
 
 DB_DIALECT=mysql
 DB_HOST=127.0.0.1
@@ -98,8 +99,16 @@ DB_USER=$DBUSER
 DB_PASSWORD=$DBPASS
 
 # Mail out. Without SMTP_URL, messages are only written to the log (pm2 logs ooa-portal-$APP).
-# SMTP_URL=smtps://support%40oneofficeautomation.com:PASSWORD@smtp.example.com:465
-# MAIL_FROM="ONEOFFICEAUTOMATION support <support@oneofficeautomation.com>"
+# SMTP_URL=smtps://$APP%40oneofficeautomation.com:PASSWORD@smtp.example.com:465
+# MAIL_FROM="ONEOFFICEAUTOMATION $APP <$APP@oneofficeautomation.com>"
+
+# Sign in with Google / GitHub (callback addresses in docs/SETUP.md). Leave out to offer e-mail sign-in only.
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# GITHUB_CLIENT_ID=
+# GITHUB_CLIENT_SECRET=
+EOF
+      if [ "$APP" = support ]; then cat >> "$ENVF" <<EOF
 
 # Replies by e-mail: the mailbox that receives them (IMAP). Then switch on "Reply by e-mail" under Setup > Parts on and off.
 # IMAP_HOST=imap.example.com
@@ -108,18 +117,20 @@ DB_PASSWORD=$DBPASS
 # IMAP_PASSWORD=
 # INBOUND_ADDRESS=support@oneofficeautomation.com
 
-# Sign in with Google / GitHub (callback addresses in docs/SETUP.md). Leave out to offer e-mail sign-in only.
-# GOOGLE_CLIENT_ID=
-# GOOGLE_CLIENT_SECRET=
-# GITHUB_CLIENT_ID=
-# GITHUB_CLIENT_SECRET=
-
 # DOCS_URL=https://docs.oneofficeautomation.com
 EOF
+      fi
+      if [ "$APP" = store ]; then cat >> "$ENVF" <<EOF
+
+# The ONEOFFICEAUTOMATION public key that signed template catalogues must check out with. Built in; set it only if
+# the vendor key is ever replaced. The private key never comes to this server.
+# VENDOR_PUBLIC_KEY=
+EOF
+      fi
     )
     chown "$APPUSER:$APPUSER" "$ENVF"; chmod 600 "$ENVF"
     NEW_SETUP_TOKEN="$NEW_SETUP_TOKEN
-     $APP: the setup token is SUPPORT_SETUP_TOKEN in $ENVF"
+     $APP: the setup token is ${V}_SETUP_TOKEN in $ENVF"
   else
     echo "    $ENVF already exists: left as it is."
   fi
@@ -137,7 +148,7 @@ for APP in "$@"; do
   case "$APP" in
     downloads|docs) setup_static "$APP" ;;
     support) setup_node support 3101 ;;
-    store) echo "!! store is not built yet; skipped." >&2 ;;
+    store) setup_node store 3102 ;;
     *) echo "!! Unknown portal: $APP; skipped." >&2 ;;
   esac
 done
@@ -153,6 +164,6 @@ Done. Next steps (see docs/SETUP.md):
   3. GitHub secrets in the Portals repository, then run each portal's "Deploy ..." workflow once.
 EOF
 if [ -n "$NEW_SETUP_TOKEN" ]; then
-  echo "  4. After the first support deployment, open https://support.oneofficeautomation.com/setup and create the first"
+  echo "  4. After the first deployment of support or store, open https://<portal>.oneofficeautomation.com/setup and create the first"
   echo "     administrator with the setup token, then delete the token line and reload (see docs/SETUP.md).$NEW_SETUP_TOKEN"
 fi

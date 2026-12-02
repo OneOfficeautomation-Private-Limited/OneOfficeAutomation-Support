@@ -5,8 +5,8 @@
 # Usage: backup-db.sh <app> [label]
 set -euo pipefail
 
-APP="${1:?app missing (support)}"
-case "$APP" in support) ;; *) echo "No database for: $APP" >&2; exit 2 ;; esac
+APP="${1:?app missing (support or store)}"
+case "$APP" in support|store) ;; *) echo "No database for: $APP" >&2; exit 2 ;; esac
 LABEL="${2:-nightly}"
 case "$LABEL" in *[!A-Za-z0-9._-]*) echo "Bad label: $LABEL" >&2; exit 2 ;; esac
 BASE="/srv/portals/$APP"
