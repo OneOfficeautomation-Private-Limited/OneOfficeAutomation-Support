@@ -1,0 +1,82 @@
+/* Support portal layout on top of brand.css. Colours only from the brand tokens, plus --bad:
+   light #a1251b on --card 7.0:1, dark #ff9e93 on --card 8.4:1 (measured, WCAG). No inline styles (strict CSP). */
+:root { --bad: #a1251b; --note: #fff7e6; --note-line: #e7c98f; }
+@media (prefers-color-scheme: dark) { :root { --bad: #ff9e93; --note: #2a2414; --note-line: #6b5523; } }
+
+main.wide { max-width: 1320px; }
+.topbar .in, footer { max-width: 1320px; }
+.topbar .spacer { flex: 1; }
+.topbar .who { font-size: 14px; display: flex; gap: 10px; align-items: center; }
+.narrow { max-width: 520px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 16px; align-items: start; }
+.cols > .card { margin: 0; }
+.small { font-size: 12px; }
+.bad { color: var(--bad); }
+
+/* forms: one control style */
+label.field { display: flex; flex-direction: column; gap: 3px; margin: 8px 0; font-size: 14px; }
+label.field > span { font-weight: 600; }
+label.check { display: inline-flex; gap: 6px; align-items: center; margin: 4px 14px 4px 0; font-size: 14px; }
+.checks { display: flex; flex-wrap: wrap; }
+input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input:not([type]), select, textarea {
+  font: inherit; font-size: 14px; color: var(--fg); background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; padding: 5px 8px; max-width: 100%;
+}
+textarea { width: 100%; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input.short { width: 7em; }
+button.btn { border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
+.btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn.danger { background: var(--bad); color: #fff; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+form.inline { display: inline; }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.filters .btn:not(.secondary) { margin-left: auto; }
+
+/* messages */
+.flash { padding: 8px 12px; border-radius: 6px; border: 1px solid var(--ok); color: var(--ok); background: var(--card); }
+.flash.error { border-color: var(--bad); color: var(--bad); }
+.flash.warn { border-color: var(--warn); color: var(--warn); }
+
+.badge { display: inline-block; font-size: 12px; line-height: 18px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--line); color: var(--fg); margin: 0 4px 0 0; white-space: nowrap; }
+.badge.ok, .badge.s-resolved, .badge.s-closed { border-color: var(--ok); color: var(--ok); }
+.badge.warn, .badge.p-high, .badge.s-waiting { border-color: var(--warn); color: var(--warn); }
+.badge.bad, .badge.p-critical { border-color: var(--bad); color: var(--bad); font-weight: 600; }
+.badge.s-new { border-color: var(--accent); color: var(--accent); }
+
+nav.tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 8px 0; }
+nav.tabs a { padding: 6px 12px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; font-size: 14px; }
+nav.tabs a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.pager { display: flex; gap: 14px; }
+
+/* ticket page */
+.ticket { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .ticket { grid-template-columns: 1fr; } }
+.msg { border: 1px solid var(--line); border-radius: var(--radius); margin: 10px 0; background: var(--bg); }
+.msg header { padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--card); font-size: 14px; border-radius: var(--radius) var(--radius) 0 0; }
+.msg.staff { border-left: 3px solid var(--accent); }
+.msg.note { background: var(--note); border-color: var(--note-line); }
+.msg.note header { background: var(--note); }
+.msg .body { padding: 10px 12px; overflow-wrap: anywhere; }
+.msg .files, p.sys .files { margin: 0 12px 10px; padding-left: 18px; font-size: 14px; }
+p.sys { font-size: 13px; margin: 6px 2px; color: var(--fg); }
+p.sys.note { color: var(--muted); }
+.side .card { margin: 0 0 12px; }
+.side h2 { font-size: 15px; margin-bottom: 6px; }
+dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; font-size: 14px; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; overflow-wrap: anywhere; }
+details.card > summary { cursor: pointer; font-weight: 600; }
+
+/* reports */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.tile { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; background: var(--card); display: flex; flex-direction: column; font-size: 13px; color: var(--muted); }
+.tile .n { font-size: 22px; font-weight: 700; color: var(--fg); }
+progress.bar { width: 90px; height: 8px; vertical-align: middle; margin-left: 6px; accent-color: var(--accent); }
+
+@media (max-width: 600px) {
+  .filters .btn:not(.secondary) { margin-left: 0; }
+  dl.kv { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,29 @@
+// Settings from the environment (on the server: /srv/portals/support/shared/support.env, read with node --env-file).
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+export function configFromEnv(env = process.env) {
+  const baseUrl = (env.SUPPORT_BASE_URL ?? 'http://localhost:3101').replace(/\/$/, '');
+  const oauth = {};
+  if (env.GOOGLE_CLIENT_ID) oauth.google = { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET };
+  if (env.GITHUB_CLIENT_ID) oauth.github = { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET };
+  return {
+    port: Number(env.SUPPORT_PORT ?? 3101),
+    host: env.SUPPORT_HOST ?? '127.0.0.1',
+    baseUrl,
+    secureCookies: baseUrl.startsWith('https://'),
+    dataDir: path.resolve(env.SUPPORT_DATA_DIR ?? path.join(here, '../data')),
+    db: env.DB_DIALECT === 'mysql'
+      ? { dialect: 'mysql', host: env.DB_HOST ?? '127.0.0.1', port: Number(env.DB_PORT ?? 3306), user: env.DB_USER, password: env.DB_PASSWORD, database: env.DB_NAME ?? 'ooa_support' }
+      : { dialect: 'sqlite', file: env.SQLITE_FILE ?? path.resolve(env.SUPPORT_DATA_DIR ?? path.join(here, '../data'), 'support.sqlite') },
+    smtpUrl: env.SMTP_URL || null,
+    mailFrom: env.MAIL_FROM ?? 'ONEOFFICEAUTOMATION support <support@oneofficeautomation.com>',
+    setupToken: env.SUPPORT_SETUP_TOKEN && env.SUPPORT_SETUP_TOKEN.length >= 24 ? env.SUPPORT_SETUP_TOKEN : null,
+    oauth,
+    inbound: env.IMAP_HOST ? { host: env.IMAP_HOST, port: Number(env.IMAP_PORT ?? 993), user: env.IMAP_USER, password: env.IMAP_PASSWORD, address: env.INBOUND_ADDRESS ?? env.IMAP_USER, mailbox: env.IMAP_MAILBOX ?? 'INBOX' } : null,
+    docsUrl: (env.DOCS_URL ?? 'https://docs.oneofficeautomation.com').replace(/\/$/, ''),
+    allowHttpWebhooks: env.ALLOW_HTTP_WEBHOOKS === '1',
+  };
+}

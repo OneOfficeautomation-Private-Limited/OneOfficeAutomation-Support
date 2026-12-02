@@ -1,0 +1,24 @@
+{
+  "name": "@ooa-portals/support",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Support portal: tickets for partners and customers, levels L1-L3, regions, targets",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node src/server.mjs --dev",
+    "seed:sample": "node scripts/seed-sample.mjs",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "busboy": "1.6.0",
+    "express": "5.3.0",
+    "imapflow": "2.12.1",
+    "mailparser": "3.14.5",
+    "mysql2": "3.24.6",
+    "nodemailer": "10.6.0"
+  }
+}
