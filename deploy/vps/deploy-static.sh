@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs on the VPS (installed at /srv/portals/bin/deploy-static.sh). Activates a new release of a static portal
-# (downloads, later docs): unpack, check, switch the "current" link, check the site answers. On failure the previous
+# (downloads, docs): unpack, check, switch the "current" link, check the site answers. On failure the previous
 # release is put back. Nginx serves the files straight from "current", so no reload is needed.
 # Usage: deploy-static.sh <app> <release-id>   (the archive must already be at /srv/portals/<app>/incoming/<release-id>.tgz)
 set -euo pipefail

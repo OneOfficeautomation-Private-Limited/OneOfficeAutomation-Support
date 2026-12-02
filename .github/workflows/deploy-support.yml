@@ -1,0 +1,117 @@
+name: Deploy support
+
+# Tests and packs support.oneofficeautomation.com (the app with its production packages, exactly as in the lock file)
+# and puts it on the VPS, where deploy-node.sh backs up the database, switches the release, reloads the PM2 process and
+# checks /healthz (and puts the previous release back if that fails).
+# Runs when the support app or the shared brand changes, or by hand (deploy, or roll back to an earlier release).
+
+on:
+  push:
+    branches: [main]
+    paths: [apps/support/**, packages/brand/**, package-lock.json, .github/workflows/deploy-support.yml]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Deploy, or roll back to an earlier release
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+      release:
+        description: "Rollback only: the release to go back to (empty: the one before)"
+        required: false
+
+concurrency:
+  group: deploy-support
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tests
+        run: npm test --workspace apps/support
+      - name: Pack the release
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/release"
+          mkdir -p "$OUT"
+          cp -r apps/support/package.json apps/support/src apps/support/public "$OUT/"
+          cp packages/brand/brand.css "$OUT/public/brand.css"
+          echo "${GITHUB_SHA}" > "$OUT/REVISION"
+          # Production packages of the support app only, as pinned in the lock file. Most are shared at the top;
+          # the ones another portal needs in a different version stay under apps/support/node_modules.
+          rm -rf node_modules apps/*/node_modules packages/*/node_modules
+          npm ci --omit=dev --workspace apps/support --ignore-scripts --no-audit --no-fund
+          find node_modules -maxdepth 2 -type l -delete            # the link to the workspace itself
+          if [ -d apps/support/node_modules ]; then
+            CLASH="$(comm -12 <(ls node_modules | sort) <(ls apps/support/node_modules | sort))"
+            [ -z "$CLASH" ] || { echo "Packages in both places, cannot merge: $CLASH" >&2; exit 1; }
+          fi
+          cp -r node_modules "$OUT/node_modules"
+          [ -d apps/support/node_modules ] && cp -r apps/support/node_modules/. "$OUT/node_modules/"
+          echo "Release: $(du -sh "$OUT" | cut -f1), $(ls "$OUT/node_modules" | wc -l) packages"
+      - name: Start the packed release once (SQLite in memory)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release"
+          SQLITE_FILE=:memory: SUPPORT_DATA_DIR="$RUNNER_TEMP/data" SUPPORT_PORT=3199 node src/server.mjs > "$RUNNER_TEMP/run.log" 2>&1 &
+          PID=$!
+          for _ in $(seq 1 20); do [ "$(curl -fsS http://127.0.0.1:3199/healthz 2>/dev/null || true)" = ok ] && break; sleep 1; done
+          code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3199/signin)"
+          kill "$PID" || true
+          cat "$RUNNER_TEMP/run.log"
+          [ "$code" = 200 ] || { echo "The packed release did not answer (/signin: $code)" >&2; exit 1; }
+          rm -rf "$RUNNER_TEMP/data"
+      - name: Archive
+        run: tar -czf release.tgz -C "$RUNNER_TEMP/release" .
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+      - name: Upload and activate
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+          RELEASE: ${{ github.sha }}-${{ github.run_number }}
+        run: |
+          scp -i ~/.ssh/id_deploy -P "$PORT" -o BatchMode=yes release.tgz "$USER@$HOST:/srv/portals/support/incoming/$RELEASE.tgz"
+          ssh -i ~/.ssh/id_deploy -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$USER@$HOST" "/srv/portals/bin/deploy-node.sh support $RELEASE"
+
+  rollback:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+      - name: Roll back
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+          TARGET: ${{ inputs.release }}
+        run: |
+          case "$TARGET" in *[!A-Za-z0-9._-]*) echo "Bad release id" >&2; exit 2 ;; esac
+          ssh -i ~/.ssh/id_deploy -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$USER@$HOST" "/srv/portals/bin/rollback-node.sh support $TARGET"

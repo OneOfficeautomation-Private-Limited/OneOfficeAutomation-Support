@@ -16,9 +16,45 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - name: Tests (every portal)
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tests (every portal; support on SQLite)
         run: npm test
       - name: Sample build of downloads (no GitHub calls)
         run: npm run build:downloads:sample
       - name: Shell scripts parse
         run: for f in deploy/vps/*.sh; do bash -n "$f"; done
+      - name: PM2 files parse
+        run: for f in deploy/vps/*/ecosystem.config.cjs; do node -e "require('./$f')"; done
+
+  # The support portal's tests again, on what the server runs: MySQL 8 and Node 20.
+  support-mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-only
+          MYSQL_DATABASE: ooa_support_test
+          MYSQL_USER: ooa_support
+          MYSQL_PASSWORD: ci-only
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pci-root-only"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Support tests on MySQL
+        env:
+          TEST_DB: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: ooa_support
+          DB_PASSWORD: ci-only
+          DB_NAME: ooa_support_test
+        run: npm test --workspace apps/support

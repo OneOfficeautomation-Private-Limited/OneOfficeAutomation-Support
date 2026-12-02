@@ -8,7 +8,7 @@ certificate.
 |---|---|---|---|
 | Downloads | `downloads.oneofficeautomation.com` | Installation files (no licence or configuration inside), with SHA-256 from each release's signed manifest | **Built** (`apps/downloads`) |
 | Docs | `docs.oneofficeautomation.com` | Product documentation per release: guides, a page for every Help link the product shows, every command and error code | **Built** (`apps/docs`) |
-| Support | `support.oneofficeautomation.com` | Partner support tickets; the product's support bundle is attached here | Planned (`apps/support`) |
+| Support | `support.oneofficeautomation.com` | Support tickets for partners and their customers: levels L1-L3, regions and centres, response targets per plan, roles and permissions, e-mail in and out, API (the product's support bundle comes later) | **Built** (`apps/support`) |
 | Store | `store.oneofficeautomation.com` | Toolkits and templates to browse, publish and download (free first; paid later) | Planned (`apps/store`) |
 
 Decided on 2 Dec 2026: same VPS as the main website, one repository for the four, own accounts (Google, GitHub and
@@ -20,15 +20,16 @@ e-mail sign-in) rather than the main website's.
 |---|---|
 | `apps/downloads` | Static site generator: reads GitHub releases of `OneOfficeAutomation-Customer-Build`, checks each signed manifest with the vendor public key, writes plain HTML (no scripts) and `releases.json` / `latest.json` |
 | `apps/docs` | Docusaurus site. `scripts/generate.mjs` writes its pages from a Platform checkout (guides, Help keys, `docs/reference/action-catalog.jsonl`, `docs/reference/error-codes.md`); `scripts/check-help.mjs` fails the build if a Help address has no page; hand-written pages in `apps/docs/content/<path>.md` replace generated ones |
-| `apps/support`, `apps/store` | Placeholders until each is built |
+| `apps/support` | Node app (Express 5, MySQL on the server, SQLite for tests) made of parts that can be switched on and off; see `apps/support/README.md` |
+| `apps/store` | Placeholder until it is built |
 | `packages/brand` | One look for all four (`brand.css`, light and dark) |
-| `deploy/vps` | `setup-portals.sh` (one-time, root), `deploy-static.sh` / `rollback-static.sh` (run by GitHub Actions), nginx sites |
-| `.github/workflows` | `ci.yml` (tests on every pull request), `deploy-downloads.yml`, `deploy-docs.yml` |
+| `deploy/vps` | `setup-portals.sh` (one-time, root), `deploy-static.sh` / `rollback-static.sh` and `deploy-node.sh` / `rollback-node.sh` / `backup-db.sh` (run by GitHub Actions and cron), nginx sites, the support PM2 file |
+| `.github/workflows` | `ci.yml` (tests on every pull request; support also on MySQL 8 and Node 20), `deploy-downloads.yml`, `deploy-docs.yml`, `deploy-support.yml` |
 | `docs/SETUP.md` | Hostinger DNS, VPS and GitHub steps |
 
 ## Work on it
 
-Node 20 or later. The downloads site needs no packages; the docs site needs `npm install` once.
+Node 22.13 or later (the support portal's tests use `node:sqlite`). Run `npm install` once at the root.
 
 ```
 npm test                          # every portal's tests
@@ -37,6 +38,7 @@ npm run build:downloads           # apps/downloads/dist from the real releases
 npm run generate --workspace apps/docs -- --platform C:\OOA\OneOfficeAutomation-Platform
 npm run build --workspace apps/docs   # apps/docs/dist, then checks every Help address
 npm run serve --workspace apps/docs   # http://localhost:3200/0.2.0/
+npm run seed:sample --workspace apps/support && npm start --workspace apps/support   # http://localhost:3101
 ```
 
 Open `apps/downloads/dist/index.html` in a browser to look at the result.
