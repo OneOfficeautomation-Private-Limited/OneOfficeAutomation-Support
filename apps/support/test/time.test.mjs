@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addBusinessMinutes, businessMinutesBetween, isOpen, showMinutes, WORKWEEK, zonedToUtc, localDay } from '../src/core/time.mjs';
+import { addBusinessMinutes, businessMinutesBetween, isOpen, showMinutes, WORKWEEK, zonedToUtc, localDay } from '@ooa-portals/portal-core/time.mjs';
 
 const IN = { tz: 'Asia/Kolkata', hours: WORKWEEK, holidays: new Set(['2026-12-25']) };
 const EU = { tz: 'Europe/Berlin', hours: WORKWEEK, holidays: new Set() };

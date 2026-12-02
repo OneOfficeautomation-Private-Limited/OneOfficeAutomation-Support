@@ -1,11 +1,11 @@
 // Response targets (SLA): per plan and priority, a first response, next response and resolution target in minutes,
 // counted in the working hours of the ticket's centre or around the clock. Waiting on the partner pauses the clock.
 // A job marks warnings (most of the time used) and breaches and tells the other modules (sla.warning, sla.breached).
-import { html } from '../core/html.mjs';
-import { render, need } from '../core/app.mjs';
-import { now, toDate, table as tbl } from '../core/db.mjs';
-import { addBusinessMinutes, businessMinutesBetween, showMinutes, showTime } from '../core/time.mjs';
-import { form, button, table, badge } from '../core/ui.mjs';
+import { html } from '@ooa-portals/portal-core/html.mjs';
+import { render, need } from '@ooa-portals/portal-core/app.mjs';
+import { now, toDate, table as tbl } from '@ooa-portals/portal-core/db.mjs';
+import { addBusinessMinutes, businessMinutesBetween, showMinutes, showTime } from '@ooa-portals/portal-core/time.mjs';
+import { form, button, table, badge } from '@ooa-portals/portal-core/ui.mjs';
 import { calendarFor } from './geo.mjs';
 import { addEvent, isStaff } from './tickets.mjs';
 
@@ -95,6 +95,7 @@ const STATE_KIND = { met: 'ok', 'met late': 'warn', breached: 'bad', 'at risk': 
 
 export const slaModule = {
   id: 'sla',
+  setupLinks: () => [{ group: 'Support', href: '/admin/sla', label: 'Response targets', perm: 'sla.manage' }],
   name: 'Response targets',
   optional: true,
   depends: ['tickets', 'geo', 'orgs'],

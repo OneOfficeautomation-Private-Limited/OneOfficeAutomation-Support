@@ -4,9 +4,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { now, table as tbl } from '../core/db.mjs';
-import { loadAccess, can } from '../core/rbac.mjs';
-import { ALLOWED, cleanName, extOf, storeFiles } from '../core/files.mjs';
+import { now, table as tbl } from '@ooa-portals/portal-core/db.mjs';
+import { loadAccess, can } from '@ooa-portals/portal-core/rbac.mjs';
+import { ALLOWED, cleanName, extOf, storeFiles } from '@ooa-portals/portal-core/files.mjs';
 import { createTicket, loadTicket, replyTicket } from './tickets.mjs';
 
 /** Keeps the new text of a reply: drops quoted lines and everything after the usual "wrote:" or original-message lines. */

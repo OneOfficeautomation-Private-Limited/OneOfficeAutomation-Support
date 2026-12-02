@@ -1,13 +1,14 @@
 // Standard answers: texts staff add to a reply with one choice; they may set the state and may be internal notes.
 // Placeholders: {{name}} (person who raised the ticket), {{number}}, {{agent}}, {{org}}.
-import { html, field, select } from '../core/html.mjs';
-import { render, need, str, int, checked } from '../core/app.mjs';
-import { table as tbl } from '../core/db.mjs';
-import { fill } from '../core/mail.mjs';
-import { form, input, button, textarea, checkbox, table, badge } from '../core/ui.mjs';
+import { html, field, select } from '@ooa-portals/portal-core/html.mjs';
+import { render, need, str, int, checked } from '@ooa-portals/portal-core/app.mjs';
+import { table as tbl } from '@ooa-portals/portal-core/db.mjs';
+import { fill } from '@ooa-portals/portal-core/mail.mjs';
+import { form, input, button, textarea, checkbox, table, badge } from '@ooa-portals/portal-core/ui.mjs';
 
 export const macrosModule = {
   id: 'macros',
+  setupLinks: () => [{ group: 'Support', href: '/admin/macros', label: 'Standard answers', perm: 'macros.manage' }],
   name: 'Standard answers',
   optional: true,
   depends: ['tickets', 'teams'],

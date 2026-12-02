@@ -78,7 +78,7 @@ export const notifyModule = {
       const c = await ctxOf(ticketId);
       const ev = await db.get("SELECT body FROM ticket_events WHERE ticket_id = ? AND kind = 'created'", [ticketId]);
       const first = S.enabled.has('sla') ? await db.get("SELECT due_at, target_min FROM ticket_sla WHERE ticket_id = ? AND metric = 'first_response' AND active = 1", [ticketId]) : null;
-      const { showMinutes } = await import('../core/time.mjs');
+      const { showMinutes } = await import('@ooa-portals/portal-core/time.mjs');
       if (await S.settings.get('notify.partner_receipt')) await send(await people(db, [c.t.requester_id]), 'ticket.created', c, { excerpt: excerpt(ev?.body), target: first ? showMinutes(first.target_min) + ' of working time' : 'as agreed in your plan' });
       if (await S.settings.get('notify.team_new')) await send(await staffFor(c.t), 'ticket.new_for_team', c, { excerpt: excerpt(ev?.body) }, { actorId, staffOnly: true });
     });
@@ -117,7 +117,7 @@ export const notifyModule = {
     for (const kind of ['sla.warning', 'sla.breached']) {
       on(kind, async ({ ticketId, metric, leftMin }) => {
         const c = await ctxOf(ticketId);
-        const { showMinutes } = await import('../core/time.mjs');
+        const { showMinutes } = await import('@ooa-portals/portal-core/time.mjs');
         const { METRICS } = await import('./sla.mjs');
         const extra = { metric: (METRICS[metric] ?? metric).toLowerCase(), left: leftMin != null ? showMinutes(leftMin) : '' };
         await send([...(await staffFor(c.t)), ...(await teamLeads(db, c.t.team_id))], kind, c, extra, { staffOnly: true });

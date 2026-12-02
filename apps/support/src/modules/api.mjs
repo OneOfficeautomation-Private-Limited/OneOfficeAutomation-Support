@@ -1,15 +1,15 @@
 // REST API (/api/v1) with personal keys: a key acts as its owner, limited to the permissions chosen for it.
 // Webhooks: signed POSTs to HTTPS addresses when tickets change; retries with growing waits.
-import express from 'express';
+import { express } from '@ooa-portals/portal-core/app.mjs';
 import { createHmac } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import { html, field } from '../core/html.mjs';
-import { render, need, str, int, checked } from '../core/app.mjs';
-import { now, toDate, table as tbl } from '../core/db.mjs';
-import { loadAccess, can, scopeWhere, PERMISSIONS } from '../core/rbac.mjs';
-import { sha256, token, rateLimiter } from '../core/auth.mjs';
-import { form, input, button, table, when, checkbox, badge } from '../core/ui.mjs';
+import { html, field } from '@ooa-portals/portal-core/html.mjs';
+import { render, need, str, int, checked } from '@ooa-portals/portal-core/app.mjs';
+import { now, toDate, table as tbl } from '@ooa-portals/portal-core/db.mjs';
+import { loadAccess, can, scopeWhere, PERMISSIONS } from '@ooa-portals/portal-core/rbac.mjs';
+import { sha256, token, rateLimiter } from '@ooa-portals/portal-core/auth.mjs';
+import { form, input, button, table, when, checkbox, badge } from '@ooa-portals/portal-core/ui.mjs';
 import { createTicket, replyTicket, changeTicket, loadTicket, statuses, isStaff, ticketLink } from './tickets.mjs';
 
 const perMinute = rateLimiter({ max: 600, windowMs: 60000 });
@@ -73,6 +73,11 @@ const OPENAPI = {
 
 export const apiModule = {
   id: 'api',
+  setupLinks: () => [
+    { group: 'Connections and records', href: '/admin/webhooks', label: 'Webhooks', perm: 'webhooks.manage' },
+    { group: 'Connections and records', href: '/me/api-keys', label: 'My API keys', perm: 'api.keys' },
+  ],
+  profileLinks: (ctx) => (ctx.user.access.grants.get('api.keys')?.size ? html`<a href="/me/api-keys">API keys</a>` : ''),
   name: 'API and webhooks',
   optional: true,
   depends: ['tickets'],

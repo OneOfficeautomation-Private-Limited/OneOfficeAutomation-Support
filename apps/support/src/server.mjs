@@ -1,7 +1,7 @@
 // Starts the support portal: database, parts, web server on 127.0.0.1 (nginx in front), background jobs.
 import { mkdir } from 'node:fs/promises';
-import { createDb } from './core/db.mjs';
-import { createApp } from './core/app.mjs';
+import { createDb } from '@ooa-portals/portal-core/db.mjs';
+import { createApp } from '@ooa-portals/portal-core/app.mjs';
 import { configFromEnv } from './config.mjs';
 import { modules } from './modules/index.mjs';
 

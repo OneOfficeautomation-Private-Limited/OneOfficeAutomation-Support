@@ -1,4 +1,5 @@
 // One database API on MySQL/MariaDB (the server) or SQLite (tests and local runs, Node's built-in node:sqlite).
+// Shared by the portals (support, store); each has its own database.
 // Rules that keep the SQL portable: `?` parameters, times stored as UTC text 'YYYY-MM-DD HH:MM:SS' (now(), toDate()),
 // JSON stored as text, booleans as 0/1, no ON DUPLICATE KEY (use upsert()), tables made with the schema DSL below.
 
@@ -50,6 +51,7 @@ async function sqliteDb({ file = ':memory:' }) {
 
 async function mysqlDb({ host, port = 3306, user, password, database, connectionLimit = 10 }) {
   const mysql = await import('mysql2/promise');
+  const lockPrefix = `${database}_`.slice(0, 40);
   const pool = mysql.createPool({
     host, port, user, password, database, connectionLimit, dateStrings: true, timezone: 'Z', charset: 'utf8mb4_unicode_ci',
     supportBigNumbers: true, bigNumberStrings: false,
@@ -72,9 +74,9 @@ async function mysqlDb({ host, port = 3306, user, password, database, connection
     async lock(name, fn) {
       const conn = await pool.getConnection();
       try {
-        const [[r]] = await conn.query('SELECT GET_LOCK(?, 0) AS got', [`ooa_support_${name}`]);
+        const [[r]] = await conn.query('SELECT GET_LOCK(?, 0) AS got', [`${lockPrefix}${name}`]);
         if (!r.got) return undefined;
-        try { return await fn(); } finally { await conn.query('SELECT RELEASE_LOCK(?)', [`ooa_support_${name}`]); }
+        try { return await fn(); } finally { await conn.query('SELECT RELEASE_LOCK(?)', [`${lockPrefix}${name}`]); }
       } finally { conn.release(); }
     },
     async close() { await pool.end(); },

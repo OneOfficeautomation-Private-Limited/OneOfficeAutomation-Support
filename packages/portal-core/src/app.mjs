@@ -1,5 +1,6 @@
-// The web app frame: modules (declare, migrate, seed, switch on/off), the request context (session, person, access,
-// CSRF, flash, menu), security headers, error pages and background jobs.
+// The web app frame shared by the portals: modules (declare, migrate, seed, switch on/off), the request context (session,
+// person, access, CSRF, flash, menu), security headers, static files, error pages and background jobs.
+// A portal passes config.site = { id, name, cookie, css? } and config.publicDir (its own static files, served first).
 import express from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
@@ -9,11 +10,12 @@ import { migrate, now } from './db.mjs';
 import { coreModule, settingsService, listsService, auditService, eventBus, defineSettings, defineList } from './kernel.mjs';
 import { definePermissions, defineRole, loadAccess, has, seedRoles } from './rbac.mjs';
 import { mailService, defineTemplates } from './mail.mjs';
-import { SESSION_COOKIE, SESSION_DAYS, findSession, createSession, signInSession } from './auth.mjs';
+import { SESSION_COOKIE as DEFAULT_COOKIE, SESSION_DAYS, findSession, createSession, signInSession } from './auth.mjs';
 import { page, html } from './html.mjs';
 import { translator, defineTexts } from './i18n.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+export { express };
 const NO_ACCESS = { grants: new Map(), teams: [], regions: [], partnerOrgs: [] };
 
 /** Puts modules in an order where each comes after the modules it depends on. */
@@ -62,6 +64,17 @@ function buildMenu(ctx) {
   }
   return items.sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
 }
+/** What the enabled modules return from a hook (profileLinks, profilePanels, setupLinks, ...), flattened, in module order. */
+export async function collect(ctx, hook, ...args) {
+  const out = [];
+  for (const m of ctx.S.modules) {
+    if (!ctx.S.enabled.has(m.id) || typeof m[hook] !== 'function') continue;
+    const got = await m[hook](ctx, ...args);
+    if (Array.isArray(got)) out.push(...got.filter(Boolean)); else if (got) out.push(got);
+  }
+  return out;
+}
+
 export function notFound(ctx) {
   render(ctx, { status: 404, title: ctx.t('error.notfound'), body: html`<h1>${ctx.t('error.notfound')}</h1><p><a href="/">Home</a></p>` });
 }
@@ -121,6 +134,7 @@ export async function createApp({ db, config, modules, log = console }) {
   app.set('trust proxy', 'loopback');
   app.set('query parser', 'simple');
   const baseOrigin = new URL(config.baseUrl).origin;
+  const SESSION_COOKIE = config.site?.cookie ?? DEFAULT_COOKIE;
 
   app.use((req, res, next) => {
     res.set({
@@ -130,10 +144,13 @@ export async function createApp({ db, config, modules, log = console }) {
     });
     next();
   });
-  const brandCss = [path.join(here, '../../public/brand.css'), path.join(here, '../../../../packages/brand/brand.css')].find(existsSync);
+  // brand.css: the portal's copy (put there by the deploy) or the shared one in the repository
+  const brandCss = [config.publicDir && path.join(config.publicDir, 'brand.css'), path.join(here, '../../brand/brand.css')].filter(Boolean).find(existsSync);
   const brand = brandCss ? readFileSync(brandCss, 'utf8') : '';
   app.get('/static/brand.css', (req, res) => res.set('Cache-Control', 'public, max-age=3600').type('css').send(brand));
-  app.use('/static', express.static(path.join(here, '../../public'), { index: false, setHeaders: (res) => res.set('Cache-Control', 'public, max-age=3600') }));
+  const staticOpts = { index: false, setHeaders: (res) => res.set('Cache-Control', 'public, max-age=3600') };
+  if (config.publicDir) app.use('/static', express.static(config.publicDir, staticOpts));
+  app.use('/static', express.static(path.join(here, '../public'), staticOpts));
   app.get('/healthz', async (req, res) => { await db.get('SELECT 1 AS ok'); res.type('text').send('ok'); });
 
   app.use(express.urlencoded({ extended: false, limit: '2mb', parameterLimit: 2000 }));
@@ -211,7 +228,7 @@ export async function createApp({ db, config, modules, log = console }) {
     if (res.headersSent) return res.destroy();
     if (req.path.startsWith('/api/')) return res.status(500).json({ error: 'server_error' });
     const ctx = req.ctx ?? { S, req, res, path: req.path, t: translator('en') };
-    render(ctx, { status: 500, title: ctx.t('error.server'), body: html`<h1>${ctx.t('error.server')}</h1><p class="muted">The error was logged. Try again; if it repeats, tell support the time: ${now()} UTC.</p>` });
+    render(ctx, { status: 500, title: ctx.t('error.server'), body: html`<h1>${ctx.t('error.server')}</h1><p class="muted">The error was logged. Try again; if it repeats, tell us the time: ${now()} UTC.</p>` });
   });
 
   // background jobs: one runner at a time per job (database lock), skipped while the module is off

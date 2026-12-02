@@ -1,12 +1,12 @@
 // Organisations (partners and the customers under them), support plans and their end dates, the people of each
 // organisation, and the queue of sign-ups waiting for approval.
-import { html, field, select } from '../core/html.mjs';
-import { render, need, str, int, checked, forbidden } from '../core/app.mjs';
-import { now, table as tbl } from '../core/db.mjs';
-import { can, has } from '../core/rbac.mjs';
-import { validEmail } from '../core/mail.mjs';
-import { form, input, button, table, when, countrySelect, countryName, textarea, checkbox, pager, pageOf, badge } from '../core/ui.mjs';
-import { grantRoles, invite } from './accounts.mjs';
+import { html, field, select } from '@ooa-portals/portal-core/html.mjs';
+import { render, need, str, int, checked, forbidden } from '@ooa-portals/portal-core/app.mjs';
+import { now, table as tbl } from '@ooa-portals/portal-core/db.mjs';
+import { can, has } from '@ooa-portals/portal-core/rbac.mjs';
+import { validEmail } from '@ooa-portals/portal-core/mail.mjs';
+import { form, input, button, table, when, countrySelect, countryName, textarea, checkbox, pager, pageOf, badge } from '@ooa-portals/portal-core/ui.mjs';
+import { grantRoles, invite } from '@ooa-portals/portal-core/modules/accounts.mjs';
 import { regionForCountry } from './geo.mjs';
 
 const KINDS = [{ value: 'partner', label: 'Partner' }, { value: 'customer', label: 'Customer' }];
@@ -34,6 +34,10 @@ async function givableRoles(ctx, audience) {
 
 export const orgsModule = {
   id: 'orgs',
+  setupLinks: () => [
+    { group: 'Support', href: '/admin/plans', label: 'Support plans', perm: 'plans.manage' },
+    { group: 'People and access', href: '/approvals', label: 'Sign-ups waiting', perm: 'users.approve' },
+  ],
   name: 'Organisations and plans',
   depends: ['accounts', 'geo'],
   migrations: [{
@@ -285,7 +289,7 @@ ${form(ctx, `/people/${p.id}/reset`, button('Send a password link', { kind: 'sec
       const p = await db.get('SELECT * FROM users WHERE id = ?', [int(req.params.id)]);
       const o = p?.org_id ? await db.get('SELECT * FROM organisations WHERE id = ?', [p.org_id]) : null;
       if (!p || !can(ctx.user, 'users.manage', o ? { org_id: o.id, partner_org_id: o.parent_id } : { org_id: -1 })) return forbidden(ctx);
-      const { makeEmailToken } = await import('../core/auth.mjs');
+      const { makeEmailToken } = await import('@ooa-portals/portal-core/auth.mjs');
       const t = await makeEmailToken(db, p.id, 'reset', 24);
       await S.mail.queue({ to: p.email, template: 'account.reset', locale: p.locale, vars: { name: p.name, link: `${S.config.baseUrl}/reset?token=${t}` } });
       await ctx.audit('user.reset_sent', 'user', p.id);

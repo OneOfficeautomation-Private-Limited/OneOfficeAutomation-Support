@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createDb, now } from '../src/core/db.mjs';
-import { createApp } from '../src/core/app.mjs';
+import { createDb, now } from '@ooa-portals/portal-core/db.mjs';
+import { createApp } from '@ooa-portals/portal-core/app.mjs';
 import { modules } from '../src/modules/index.mjs';
-import { hashPassword, sha256 } from '../src/core/auth.mjs';
-import { loadAccess, can, scopeWhere } from '../src/core/rbac.mjs';
-import { grantRoles } from '../src/modules/accounts.mjs';
+import { hashPassword, sha256 } from '@ooa-portals/portal-core/auth.mjs';
+import { loadAccess, can, scopeWhere } from '@ooa-portals/portal-core/rbac.mjs';
+import { grantRoles } from '@ooa-portals/portal-core/modules/accounts.mjs';
 import { createTicket, replyTicket, changeTicket, priorityOf } from '../src/modules/tickets.mjs';
 import { escalate } from '../src/modules/escalation.mjs';
 import { processMessage, stripQuoted } from '../src/modules/inbound.mjs';
@@ -42,7 +42,7 @@ before(async () => {
   db = await createDb(process.env.TEST_DB === 'mysql'
     ? { dialect: 'mysql', host: process.env.DB_HOST ?? '127.0.0.1', port: Number(process.env.DB_PORT ?? 3306), user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: process.env.DB_NAME }
     : { dialect: 'sqlite' });
-  const made = await createApp({ db, config: { baseUrl: 'http://127.0.0.1:1', dataDir: dir, docsUrl: '' }, modules, log: quiet });
+  const made = await createApp({ db, config: { site: { id: 'support', name: 'ONEOFFICEAUTOMATION support', cookie: 'ooa_support' }, baseUrl: 'http://127.0.0.1:1', dataDir: dir, docsUrl: '' }, modules, log: quiet });
   S = made.S;
   const reg = async (c) => (await db.get('SELECT id FROM regions WHERE code = ?', [c])).id;
   const premium = (await db.get("SELECT id FROM plans WHERE code = 'premium'")).id;

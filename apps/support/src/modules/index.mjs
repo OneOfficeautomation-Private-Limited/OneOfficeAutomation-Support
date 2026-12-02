@@ -16,7 +16,7 @@ import { csatModule } from './csat.mjs';
 import { reportsModule } from './reports.mjs';
 import { apiModule } from './api.mjs';
 import { privacyModule } from './privacy.mjs';
-import { adminModule } from './admin.mjs';
+import { adminModule } from '@ooa-portals/portal-core/modules/admin.mjs';
 
 export const modules = [
   accountsModule, geoModule, orgsModule, teamsModule, ticketsModule, routingModule, slaModule, escalationModule, notifyModule, inboundModule,

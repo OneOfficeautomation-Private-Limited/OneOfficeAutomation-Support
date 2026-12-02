@@ -1,14 +1,29 @@
 // Administration: the setup overview, settings (from every module), editable lists, roles and their permissions with
 // scopes, parts on and off, the audit log, mail templates and the outbox.
-import { html, field, select, raw } from '../core/html.mjs';
-import { render, need, str, int, checked } from '../core/app.mjs';
-import { SETTING_DEFS, LIST_DEFS } from '../core/kernel.mjs';
-import { PERMISSIONS, SCOPES, SCOPE_LABELS } from '../core/rbac.mjs';
-import { MAIL_TEMPLATES } from '../core/mail.mjs';
-import { validTz } from '../core/time.mjs';
-import { form, input, button, table, when, checkbox, textarea, badge, pager, pageOf, zoneSelect } from '../core/ui.mjs';
+import { html, field, select, raw } from '../html.mjs';
+import { render, need, str, int, checked, collect } from '../app.mjs';
+import { SETTING_DEFS, LIST_DEFS } from '../kernel.mjs';
+import { PERMISSIONS, SCOPES, SCOPE_LABELS } from '../rbac.mjs';
+import { MAIL_TEMPLATES } from '../mail.mjs';
+import { validTz } from '../time.mjs';
+import { form, input, button, table, when, checkbox, textarea, badge, pager, pageOf, zoneSelect } from '../ui.mjs';
 
 const ADMIN_PERMS = ['admin.settings', 'admin.lists', 'admin.roles', 'admin.modules', 'audit.view', 'mail.manage'];
+
+/** Who a role is for: config.site.audiences ([[code, label]]) or staff, partners, customers. */
+const audiences = (S) => S.config.site?.audiences ?? [['staff', 'Staff'], ['partner', 'Partners'], ['customer', 'Customers']];
+const audienceLabel = (S, a) => audiences(S).find(([v]) => v === a)?.[1] ?? a;
+
+/** Every permission that opens a Setup link of an enabled module (the Setup menu entry shows with any of them). */
+function setupPerms(ctx) {
+  const out = new Set(ADMIN_PERMS);
+  for (const m of ctx.S.modules) {
+    if (!ctx.S.enabled.has(m.id) || typeof m.setupLinks !== 'function') continue;
+    const got = m.setupLinks(ctx);
+    if (Array.isArray(got)) for (const l of got) if (l?.perm) out.add(l.perm);
+  }
+  return [...out];
+}
 
 export const adminModule = {
   id: 'admin',
@@ -21,30 +36,30 @@ export const adminModule = {
   ],
   roles: [
     { code: 'admin', grants: Object.fromEntries(ADMIN_PERMS.map((p) => [p, 'all'])) },
-    { code: 'support_manager', grants: { 'admin.lists': 'all', 'audit.view': 'all', 'mail.manage': 'all' } },
-    { code: 'auditor', grants: { 'audit.view': 'all' } },
   ],
-  menu: () => [{ href: '/admin', label: 'Setup', perm: [...ADMIN_PERMS, 'geo.manage', 'teams.manage', 'sla.manage', 'routing.manage', 'plans.manage', 'fields.manage', 'macros.manage', 'webhooks.manage', 'privacy.manage'], order: 90 }],
+  // The Setup page lists what every enabled module offers through setupLinks(ctx): [{ group, href, label, perm }].
+  setupLinks: () => [
+    { group: 'Organisation', href: '/admin/settings', label: 'Settings', perm: 'admin.settings' },
+    { group: 'Organisation', href: '/admin/modules', label: 'Parts on and off', perm: 'admin.modules' },
+    { group: 'Organisation', href: '/admin/lists', label: 'Lists', perm: 'admin.lists' },
+    { group: 'People and access', href: '/admin/roles', label: 'Roles and permissions', perm: 'admin.roles' },
+    { group: 'Connections and records', href: '/admin/mail', label: 'Mail texts and outbox', perm: 'mail.manage' },
+    { group: 'Connections and records', href: '/admin/audit', label: 'Audit log', perm: 'audit.view' },
+  ],
+  menu: (ctx) => [{ href: '/admin', label: 'Setup', perm: setupPerms(ctx), order: 90 }],
   routes(r, S) {
     const db = S.db;
     const has = (ctx, p) => ctx.user.access.grants.get(p)?.size;
 
     r.get('/admin', need(), async (req, res) => {
       const ctx = req.ctx;
-      const links = [
-        ['Organisation', [['/admin/settings', 'Settings', 'admin.settings'], ['/admin/modules', 'Parts on and off', 'admin.modules'], ['/admin/lists', 'Lists (states, types, areas, levels…)', 'admin.lists'], ['/admin/fields', 'Extra ticket fields', 'fields.manage']]],
-        ['Support', [['/admin/geo', 'Regions, centres, hours, holidays', 'geo.manage'], ['/admin/plans', 'Support plans', 'plans.manage'], ['/admin/sla', 'Response targets', 'sla.manage'],
-          ['/admin/teams', 'Teams and members', 'teams.manage'], ['/admin/routing', 'Routing rules', 'routing.manage'], ['/admin/macros', 'Standard answers', 'macros.manage']]],
-        ['People and access', [['/admin/roles', 'Roles and permissions', 'admin.roles'], ['/approvals', 'Sign-ups waiting', 'users.approve'], ['/staff', 'Staff', 'staff.view'], ['/admin/privacy', 'Privacy', 'privacy.manage']]],
-        ['Connections and records', [['/admin/mail', 'Mail texts and outbox', 'mail.manage'], ['/admin/webhooks', 'Webhooks', 'webhooks.manage'], ['/me/api-keys', 'My API keys', 'api.keys'], ['/admin/audit', 'Audit log', 'audit.view']]],
-      ];
-      const routed = (href) => S.modules.some((m) => S.enabled.has(m.id) && m.routes) && (href !== '/admin/sla' || S.enabled.has('sla')) && (href !== '/admin/routing' || S.enabled.has('routing'))
-        && (href !== '/admin/macros' || S.enabled.has('macros')) && (href !== '/admin/webhooks' && href !== '/me/api-keys' || S.enabled.has('api')) && (href !== '/admin/privacy' || S.enabled.has('privacy'));
+      const links = (await collect(ctx, 'setupLinks')).filter((l) => has(ctx, l.perm));
+      const groups = [...new Set(['Organisation', ...links.map((l) => l.group), 'People and access', 'Connections and records'])];
       render(ctx, {
         title: 'Setup', wide: true,
-        body: html`<h1>Setup</h1><div class="cols">${links.map(([h, items]) => {
-          const mine = items.filter(([href, , p]) => has(ctx, p) && routed(href));
-          return mine.length ? html`<section class="card"><h2>${h}</h2><ul>${mine.map(([href, label]) => html`<li><a href="${href}">${label}</a></li>`)}</ul></section>` : '';
+        body: html`<h1>Setup</h1><div class="cols">${groups.map((g) => {
+          const mine = links.filter((l) => l.group === g);
+          return mine.length ? html`<section class="card"><h2>${g}</h2><ul>${mine.map((l) => html`<li><a href="${l.href}">${l.label}</a></li>`)}</ul></section>` : '';
         })}</div>`,
       });
     });
@@ -101,7 +116,7 @@ export const adminModule = {
       const ctx = req.ctx;
       render(ctx, {
         title: 'Parts', wide: true,
-        body: html`<h1>Parts on and off</h1><p class="muted">The base (accounts, organisations, regions, teams, tickets, setup) is always on. Switching a part off hides it and stops its jobs; its data stays.</p>
+        body: html`<h1>Parts on and off</h1><p class="muted">Parts marked always on are the base of this site. Switching a part off hides it and stops its jobs; its data stays.</p>
 ${table(S.modules.filter((m) => m.id !== 'core'), [
   { label: 'Part', cell: (m) => m.name }, { label: 'Needs', cell: (m) => (m.depends ?? []).map((d) => S.module(d)?.name ?? d).join(', ') },
   { label: 'State', cell: (m) => (S.enabled.has(m.id) ? html`<span class="ok">On</span>` : html`<span class="muted">Off</span>`) },
@@ -168,14 +183,14 @@ ${metaKeys.map((k) => html`<td>${input(`meta_${i.id}_${k}`, i.meta[k] ?? '', { m
       const roles = await db.all('SELECT r.*, (SELECT COUNT(*) FROM user_roles ur WHERE ur.role_id = r.id) AS n FROM roles r ORDER BY r.audience, r.name');
       render(ctx, {
         title: 'Roles', wide: true,
-        body: html`<h1>Roles</h1><p class="muted">A role is a set of permissions, each with a reach (own tickets, own organisation, partner and its customers, own teams, own regions, everything). People may hold several roles.</p>
+        body: html`<h1>Roles</h1><p class="muted">A role is a set of permissions, each with a reach (how far it goes: own records, own organisation, everything, ...). People may hold several roles.</p>
 ${table(roles, [
   { label: 'Role', cell: (x) => html`<a href="/admin/roles/${x.id}">${x.name}</a>${Number(x.built_in) ? badge('Built in') : ''}` },
-  { label: 'For', cell: (x) => ({ staff: 'Staff', partner: 'Partners', customer: 'Customers' }[x.audience] ?? x.audience) }, { label: 'People', cell: (x) => x.n, num: true },
+  { label: 'For', cell: (x) => audienceLabel(S, x.audience) }, { label: 'People', cell: (x) => x.n, num: true },
   { label: 'About', cell: (x) => html`<span class="muted">${x.description ?? ''}</span>` },
 ])}
 <section class="card"><h2>New role</h2>${form(ctx, '/admin/roles/new', html`<div class="cols">${field('Code', input('code', '', { required: true, max: 60 }))}${field('Name', input('name', '', { required: true }))}
-${field('For', select('audience', [{ value: 'staff', label: 'Staff' }, { value: 'partner', label: 'Partners' }, { value: 'customer', label: 'Customers' }], 'staff'))}
+${field('For', select('audience', audiences(S).map(([value, label]) => ({ value, label })), 'staff'))}
 ${field('Start from', select('copy', roles.map((x) => ({ value: x.id, label: x.name })), null, { empty: 'No permissions' }))}</div><p>${button('Add')}</p>`)}</section>`,
       });
     });
@@ -183,7 +198,7 @@ ${field('Start from', select('copy', roles.map((x) => ({ value: x.id, label: x.n
       const ctx = req.ctx;
       const code = str(req.body.code, 60).toLowerCase();
       if (!/^[a-z0-9_]+$/.test(code) || !str(req.body.name) || (await db.get('SELECT id FROM roles WHERE code = ?', [code]))) return ctx.redirect('/admin/roles', 'A new code (letters, digits, _) and a name are needed.', 'error');
-      const audience = ['staff', 'partner', 'customer'].includes(req.body.audience) ? req.body.audience : 'staff';
+      const audience = audiences(S).some(([v]) => v === req.body.audience) ? req.body.audience : 'staff';
       const id = await db.insert('roles', { code, name: str(req.body.name, 120), description: '', audience, built_in: 0 });
       if (int(req.body.copy)) for (const g of await db.all('SELECT permission, scope FROM role_permissions WHERE role_id = ?', [int(req.body.copy)])) await db.insert('role_permissions', { role_id: id, ...g });
       await ctx.audit('role.create', 'role', id, { code });
@@ -198,7 +213,7 @@ ${field('Start from', select('copy', roles.map((x) => ({ value: x.id, label: x.n
       for (const p of PERMISSIONS.values()) (groups.get(p.group) ?? groups.set(p.group, []).get(p.group)).push(p);
       render(ctx, {
         title: role.name, wide: true,
-        body: html`<h1>${role.name}</h1><p class="muted">For ${role.audience}. Code <span class="mono">${role.code}</span>.</p>${form(ctx, `/admin/roles/${role.id}`, html`
+        body: html`<h1>${role.name}</h1><p class="muted">For ${audienceLabel(S, role.audience)}. Code <span class="mono">${role.code}</span>.</p>${form(ctx, `/admin/roles/${role.id}`, html`
 <div class="cols">${field('Name', input('name', role.name, { required: true }))}${field('About', input('description', role.description ?? '', { max: 300 }))}</div>
 ${[...groups].map(([g, perms]) => html`<section class="card"><h2>${g}</h2>${table(perms, [
   { label: 'Permission', cell: (p) => html`${p.label} <span class="mono muted">${p.key}</span>` },
@@ -254,7 +269,7 @@ ${!Number(role.built_in) ? form(ctx, `/admin/roles/${role.id}/delete`, button('D
       const rows = await db.all(`SELECT a.*, u.name, u.email FROM audit_log a LEFT JOIN users u ON u.id = a.user_id WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT 101 OFFSET ?`, [...p, (page - 1) * 100]);
       render(ctx, {
         title: 'Audit log', wide: true,
-        body: html`<h1>Audit log</h1><form class="filters" method="get" action="/admin/audit">${input('action', q.action, { placeholder: 'Action starts with, e.g. ticket.' })} ${input('object', q.object, { placeholder: 'Object, e.g. IN-000001' })} ${input('who', q.who, { placeholder: 'E-mail' })} <button class="btn secondary">Show</button></form>
+        body: html`<h1>Audit log</h1><form class="filters" method="get" action="/admin/audit">${input('action', q.action, { placeholder: 'Action starts with, e.g. user.' })} ${input('object', q.object, { placeholder: 'Object id' })} ${input('who', q.who, { placeholder: 'E-mail' })} <button class="btn secondary">Show</button></form>
 ${table(rows.slice(0, 100), [
   { label: 'When', cell: (a) => when(ctx, a.at) }, { label: 'Who', cell: (a) => a.name ?? 'System' }, { label: 'Action', cell: (a) => html`<span class="mono">${a.action}</span>` },
   { label: 'Object', cell: (a) => `${a.object_type ?? ''} ${a.object_id ?? ''}` }, { label: 'Detail', cell: (a) => html`<span class="mono small">${(a.detail ?? '').slice(0, 300)}</span>` }, { label: 'From', cell: (a) => a.ip ?? '' },

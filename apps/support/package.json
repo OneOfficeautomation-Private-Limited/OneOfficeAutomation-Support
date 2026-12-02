@@ -5,7 +5,7 @@
   "description": "Support portal: tickets for partners and customers, levels L1-L3, regions, targets",
   "type": "module",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=20.6"
   },
   "scripts": {
     "start": "node src/server.mjs",
@@ -14,11 +14,8 @@
     "test": "node --test test/"
   },
   "dependencies": {
-    "busboy": "1.6.0",
-    "express": "5.3.0",
+    "@ooa-portals/portal-core": "0.1.0",
     "imapflow": "2.12.1",
-    "mailparser": "3.14.5",
-    "mysql2": "3.24.6",
-    "nodemailer": "10.6.0"
+    "mailparser": "3.14.5"
   }
 }

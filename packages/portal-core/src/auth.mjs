@@ -33,7 +33,8 @@ export function passwordProblem(pw, email = '') {
 }
 
 // ---------- sessions ----------
-export const SESSION_COOKIE = 'ooa_support';
+/** Default session cookie name; each portal sets its own (config.site.cookie), so two portals never share one. */
+export const SESSION_COOKIE = 'ooa_portal';
 export const SESSION_DAYS = 14;
 const IDLE_HOURS = 12;
 
@@ -120,7 +121,7 @@ export const PROVIDERS = {
     token: 'https://github.com/login/oauth/access_token',
     scope: 'read:user user:email',
     async profile(accessToken) {
-      const h = { Authorization: `Bearer ${accessToken}`, Accept: 'application/vnd.github+json', 'User-Agent': 'ooa-support' };
+      const h = { Authorization: `Bearer ${accessToken}`, Accept: 'application/vnd.github+json', 'User-Agent': 'ooa-portal' };
       const u = await fetch('https://api.github.com/user', { headers: h });
       if (!u.ok) throw new Error(`GitHub answered ${u.status}`);
       const p = await u.json();

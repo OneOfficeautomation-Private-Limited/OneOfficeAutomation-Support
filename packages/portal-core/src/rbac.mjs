@@ -9,7 +9,7 @@
 
 export const SCOPES = ['own', 'company', 'partner', 'team', 'region', 'all'];
 export const SCOPE_LABELS = {
-  own: 'Own tickets', company: 'Own organisation', partner: 'Own organisation and its customers', team: 'Own teams', region: 'Own regions', all: 'Everything',
+  own: 'Own records', company: 'Own organisation', partner: 'Own organisation and its customers', team: 'Own teams', region: 'Own regions', all: 'Everything',
 };
 
 /** The catalogue, filled by the modules: key -> { key, label, group, scopes } */
@@ -22,7 +22,8 @@ export function definePermissions(list) {
 export const ROLE_TEMPLATES = new Map();
 export function defineRole(r) {
   const prev = ROLE_TEMPLATES.get(r.code);
-  ROLE_TEMPLATES.set(r.code, prev ? { ...prev, grants: { ...prev.grants, ...r.grants } } : r);
+  // several modules may add grants to one role; the one that names it gives its name, audience and description
+  ROLE_TEMPLATES.set(r.code, prev ? { ...prev, ...r, grants: { ...prev.grants, ...r.grants } } : r);
 }
 
 /** Loads what a person may do: grants, organisations, teams, regions. */
@@ -80,6 +81,7 @@ export function scopeWhere(u, perm, alias = 't') {
 /** Creates the built-in roles that are missing, and adds new permissions a release brings to built-in roles. */
 export async function seedRoles(db) {
   for (const r of ROLE_TEMPLATES.values()) {
+    if (!r.name) continue; // grants for a role that no module of this portal defines
     let role = await db.get('SELECT * FROM roles WHERE code = ?', [r.code]);
     if (!role) {
       const id = await db.insert('roles', { code: r.code, name: r.name, description: r.description ?? '', audience: r.audience, built_in: 1 });

@@ -1,10 +1,10 @@
 // Geographies: regions made of countries (each with a ticket-number prefix and where its data is kept), support centres
 // with a time zone, working hours, holiday calendar and languages, and the regions each staff member covers.
-import { html, field, select } from '../core/html.mjs';
-import { render, need, str, int, checked } from '../core/app.mjs';
-import { table as tbl } from '../core/db.mjs';
-import { form, input, button, table, countryName, zoneSelect, textarea, checkbox, countries } from '../core/ui.mjs';
-import { validTz, WORKWEEK, isOpen } from '../core/time.mjs';
+import { html, field, select } from '@ooa-portals/portal-core/html.mjs';
+import { render, need, str, int, checked } from '@ooa-portals/portal-core/app.mjs';
+import { table as tbl } from '@ooa-portals/portal-core/db.mjs';
+import { form, input, button, table, countryName, zoneSelect, textarea, checkbox, countries } from '@ooa-portals/portal-core/ui.mjs';
+import { validTz, WORKWEEK, isOpen } from '@ooa-portals/portal-core/time.mjs';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const EU = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'GB', 'CH', 'NO', 'IS', 'LI'];
@@ -64,6 +64,7 @@ export async function openCentres(db, at = new Date(), { regionId = null, follow
 
 export const geoModule = {
   id: 'geo',
+  setupLinks: () => [{ group: 'Support', href: '/admin/geo', label: 'Regions, centres, hours, holidays', perm: 'geo.manage' }],
   name: 'Regions and support centres',
   migrations: [{
     id: '001',

@@ -32,7 +32,7 @@ export function mailService({ db, config, log = console }) {
     async queue({ to, template: key, vars = {}, locale = 'en', ticketId = null, replyTo = null, headers = null }) {
       if (!validEmail(to)) { log.warn?.(`mail to an invalid address skipped: ${to}`); return null; }
       const t = await template(key, locale);
-      const v = { site: config.baseUrl, ...vars };
+      const v = { site: config.baseUrl, portal: config.site?.name ?? 'ONEOFFICEAUTOMATION', ...vars };
       return db.insert('mail_outbox', {
         to_addr: to, subject: oneLine(fill(t.subject, v)), body: fill(t.body, v), template: key, ticket_id: ticketId, status: 'queued',
         attempts: 0, created_at: now(), next_try_at: now(), reply_to: replyTo, headers,

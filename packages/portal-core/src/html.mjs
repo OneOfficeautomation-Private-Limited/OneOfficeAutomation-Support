@@ -32,25 +32,36 @@ export function field(label, control, hint) {
   return html`<label class="field"><span>${label}</span>${control}${hint ? html`<small class="muted">${hint}</small>` : ''}</label>`;
 }
 
-/** The page frame: top bar with the menu the person may see, flash message, content. */
+/** The other portals, linked in every footer (the current one left out). */
+const PORTALS = [
+  { id: 'docs', label: 'Docs', url: 'https://docs.oneofficeautomation.com/' },
+  { id: 'downloads', label: 'Downloads', url: 'https://downloads.oneofficeautomation.com/' },
+  { id: 'support', label: 'Support', url: 'https://support.oneofficeautomation.com/' },
+  { id: 'store', label: 'Store', url: 'https://store.oneofficeautomation.com/' },
+];
+
+/** The page frame: top bar with the menu the person may see, flash message, content. The site (name, id) is config.site. */
 export function page(ctx, { title, body, wide = false }) {
   const u = ctx.user;
+  const site = ctx.S?.config?.site ?? {};
+  const name = site.name ?? 'ONEOFFICEAUTOMATION';
   const menu = (ctx.menu ?? []).map((m) => html`<a href="${m.href}"${raw(ctx.path === m.href || ctx.path.startsWith(`${m.href}/`) ? ' aria-current="page"' : '')}>${m.label}</a>`);
+  const others = PORTALS.filter((p) => p.id !== site.id).map((p) => html` · <a href="${p.url}">${p.label}</a>`);
   return html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · ONEOFFICEAUTOMATION support</title>
-<link rel="stylesheet" href="/static/brand.css"><link rel="stylesheet" href="/static/app.css">
+<title>${title} · ${name}</title>
+<link rel="stylesheet" href="/static/brand.css"><link rel="stylesheet" href="/static/app.css">${site.css ? html`<link rel="stylesheet" href="/static/${site.css}">` : ''}
 </head><body>
-<header class="topbar"><div class="in"><a class="brand" href="/">ONEOFFICEAUTOMATION support</a>
+<header class="topbar"><div class="in"><a class="brand" href="/">${name}</a>
 <nav aria-label="Main">${menu}</nav>
 <span class="spacer"></span>
-${u ? html`<span class="who"><a href="/me">${u.name}</a> <form method="post" action="/signout" class="inline">${csrfField(ctx)}<button class="link">Sign out</button></form></span>` : html`<a href="/signin">Sign in</a>`}
+${u ? html`<span class="who"><a href="/me">${u.name}</a> <form method="post" action="/signout" class="inline">${csrfField(ctx)}<button class="link">Sign out</button></form></span>` : html`<a href="/signin${ctx.path && ctx.path !== '/' && ctx.path !== '/signin' ? `?next=${encodeURIComponent(ctx.path)}` : ''}">Sign in</a>`}
 </div></header>
 <main class="${wide ? 'wide' : ''}">
 ${ctx.flash ? html`<p class="flash ${ctx.flash.kind ?? 'ok'}" role="status">${ctx.flash.text}</p>` : ''}
 ${body}
 </main>
-<footer>ONEOFFICEAUTOMATION support · <a href="https://docs.oneofficeautomation.com/">Docs</a> · <a href="https://downloads.oneofficeautomation.com/">Downloads</a></footer>
+<footer>${name}${others}</footer>
 </body></html>`;
 }
 

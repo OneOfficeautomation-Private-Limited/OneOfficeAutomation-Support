@@ -1,10 +1,16 @@
 // The core every module relies on: its tables, settings, editable lists, the audit log and the event bus.
+// Some columns serve the support portal only (organisations.region_id, plan_id, plan_until, direct_tickets;
+// mail_outbox.ticket_id); other portals leave them empty.
 import { now, table } from './db.mjs';
 
 export const coreModule = {
   id: 'core',
   name: 'Core',
   core: true,
+  settings: [
+    { key: 'files.clamd', value: '', label: 'Virus scanner (clamd host:port; empty = no scan)', group: 'Files' },
+    { key: 'files.refuse_unscanned', value: false, label: 'Refuse files when the scanner does not answer', group: 'Files', type: 'bool' },
+  ],
   migrations: [{
     id: '001',
     tables: [

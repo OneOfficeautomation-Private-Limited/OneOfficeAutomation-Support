@@ -1,11 +1,11 @@
 // Support levels (L1, L2, L3 as an editable list), teams by level, region, centre and product areas, their members
 // (lead, available, skills, open-ticket limit), and the staff list.
-import { html, field, select } from '../core/html.mjs';
-import { render, need, str, int, checked } from '../core/app.mjs';
-import { table as tbl } from '../core/db.mjs';
-import { validEmail } from '../core/mail.mjs';
-import { form, input, button, table, checkbox, when, badge } from '../core/ui.mjs';
-import { invite } from './accounts.mjs';
+import { html, field, select } from '@ooa-portals/portal-core/html.mjs';
+import { render, need, str, int, checked } from '@ooa-portals/portal-core/app.mjs';
+import { table as tbl } from '@ooa-portals/portal-core/db.mjs';
+import { validEmail } from '@ooa-portals/portal-core/mail.mjs';
+import { form, input, button, table, checkbox, when, badge } from '@ooa-portals/portal-core/ui.mjs';
+import { invite } from '@ooa-portals/portal-core/modules/accounts.mjs';
 
 /** Levels in order (by meta.rank): [{ code, label, rank }]. */
 export async function levels(S) {
@@ -28,6 +28,19 @@ export async function teamFor(db, { level, regionId, area }) {
 
 export const teamsModule = {
   id: 'teams',
+  setupLinks: () => [
+    { group: 'Support', href: '/admin/teams', label: 'Teams and members', perm: 'teams.manage' },
+    { group: 'People and access', href: '/staff', label: 'Staff', perm: 'staff.view' },
+  ],
+  /** On "My account": available or away for new tickets (staff in a team). */
+  async profilePanels(ctx) {
+    const u = ctx.user;
+    if (u.audience !== 'staff') return '';
+    const m = await ctx.S.db.get('SELECT MIN(available) AS available, COUNT(*) AS n FROM team_members WHERE user_id = ? AND active = 1', [u.id]);
+    if (!Number(m?.n)) return '';
+    return form(ctx, '/me/availability', html`<input type="hidden" name="back" value="/me">
+<p class="row">${Number(m.available) ? html`You are available for new tickets. ${button('Mark me away', { kind: 'secondary', name: 'available', value: '0' })}` : html`You are away: new tickets go to others. ${button('I am back', { kind: 'secondary', name: 'available', value: '1' })}`}</p>`);
+  },
   name: 'Levels and teams',
   depends: ['accounts', 'geo'],
   migrations: [{

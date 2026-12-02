@@ -10,6 +10,8 @@ export function configFromEnv(env = process.env) {
   if (env.GOOGLE_CLIENT_ID) oauth.google = { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET };
   if (env.GITHUB_CLIENT_ID) oauth.github = { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET };
   return {
+    site: { id: 'support', name: 'ONEOFFICEAUTOMATION support', cookie: 'ooa_support' },
+    publicDir: path.join(here, '../public'),
     port: Number(env.SUPPORT_PORT ?? 3101),
     host: env.SUPPORT_HOST ?? '127.0.0.1',
     baseUrl,

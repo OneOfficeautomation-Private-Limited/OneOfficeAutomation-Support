@@ -2,10 +2,10 @@
 // (anonymising: name, e-mail and sign-ins gone; optionally their messages blanked), and keeping data only as long as set.
 import { unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { html, field } from '../core/html.mjs';
-import { render, need, str, checked } from '../core/app.mjs';
-import { now } from '../core/db.mjs';
-import { form, input, button, checkbox, when } from '../core/ui.mjs';
+import { html, field } from '@ooa-portals/portal-core/html.mjs';
+import { render, need, str, checked } from '@ooa-portals/portal-core/app.mjs';
+import { now } from '@ooa-portals/portal-core/db.mjs';
+import { form, input, button, checkbox, when } from '@ooa-portals/portal-core/ui.mjs';
 
 /** Everything stored about a person, without secrets. */
 export async function exportPerson(S, id) {
@@ -53,6 +53,8 @@ async function removeFile(S, fileId) {
 
 export const privacyModule = {
   id: 'privacy',
+  setupLinks: () => [{ group: 'People and access', href: '/admin/privacy', label: 'Privacy', perm: 'privacy.manage' }],
+  profileLinks: () => html`<a href="/me/data">Download my data</a>`,
   name: 'Privacy and keeping data',
   optional: true,
   depends: ['tickets'],

@@ -19,10 +19,10 @@ export function cleanName(name) {
 export const extOf = (name) => (name.includes('.') ? name.split('.').pop().toLowerCase() : '');
 
 /**
- * Reads a multipart form. Files go to a temporary folder; the caller keeps them with storeFiles() or drops them with dropTemp().
+ * Reads a multipart form. Only file types in `allowed` (file name endings) are kept. Files go to a temporary folder; the caller keeps them with storeFiles() or drops them with dropTemp().
  * Returns { fields, files: [{ name, mime, size, sha256, tmp }], problems: [text] }.
  */
-export function parseMultipart(req, { tmpDir, maxBytes, maxFiles = 10 }) {
+export function parseMultipart(req, { tmpDir, maxBytes, maxFiles = 10, allowed = ALLOWED }) {
   return new Promise(async (resolve, reject) => {
     const busboy = (await import('busboy')).default;
     await mkdir(tmpDir, { recursive: true });
@@ -36,7 +36,7 @@ export function parseMultipart(req, { tmpDir, maxBytes, maxFiles = 10 }) {
     bb.on('file', (_field, stream, info) => {
       const name = cleanName(info.filename);
       if (!info.filename) { stream.resume(); return; }
-      if (!ALLOWED.has(extOf(name))) { problems.push(`${name}: this kind of file is not accepted.`); stream.resume(); return; }
+      if (!allowed.has(extOf(name))) { problems.push(`${name}: this kind of file is not accepted.`); stream.resume(); return; }
       const tmp = path.join(tmpDir, `${Date.now()}-${randomBytes(8).toString('hex')}`);
       const hash = createHash('sha256');
       let size = 0;

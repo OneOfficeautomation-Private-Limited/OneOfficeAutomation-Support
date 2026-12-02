@@ -1,12 +1,12 @@
 // Reports: open work by state, priority, team and level; tickets raised and resolved per week; targets met;
 // time to first answer; age of open tickets; satisfaction. Every number covers only the tickets the person may see
 // (permission reports.view with its scope). Ticket lists export as CSV.
-import { html, select } from '../core/html.mjs';
-import { render, need, int, str } from '../core/app.mjs';
-import { now } from '../core/db.mjs';
-import { scopeWhere } from '../core/rbac.mjs';
-import { showMinutes } from '../core/time.mjs';
-import { table } from '../core/ui.mjs';
+import { html, select } from '@ooa-portals/portal-core/html.mjs';
+import { render, need, int, str } from '@ooa-portals/portal-core/app.mjs';
+import { now } from '@ooa-portals/portal-core/db.mjs';
+import { scopeWhere } from '@ooa-portals/portal-core/rbac.mjs';
+import { showMinutes } from '@ooa-portals/portal-core/time.mjs';
+import { table } from '@ooa-portals/portal-core/ui.mjs';
 import { isStaff, NUMBER_RE } from './tickets.mjs';
 
 const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : '–');

@@ -3,13 +3,13 @@
 // Other modules add to the ticket page through module hooks: ticketPanel(ctx, t), ticketActions(ctx, t), newTicketPanel(ctx, draft),
 // ticketListInfo(S, ids) -> Map(id -> html).
 import path from 'node:path';
-import { html, field, select, textBlock, raw } from '../core/html.mjs';
-import { render, need, str, int, checked, forbidden, notFound } from '../core/app.mjs';
-import { now, table as tbl } from '../core/db.mjs';
-import { can, has, scopeWhere } from '../core/rbac.mjs';
-import { nextCounter } from '../core/kernel.mjs';
-import { parseMultipart, storeFiles, dropTemp, sendFile, showSize } from '../core/files.mjs';
-import { form, input, button, table, when, badge, pager, pageOf, textarea, checkbox } from '../core/ui.mjs';
+import { html, field, select, textBlock, raw } from '@ooa-portals/portal-core/html.mjs';
+import { render, need, str, int, checked, forbidden, notFound } from '@ooa-portals/portal-core/app.mjs';
+import { now, table as tbl } from '@ooa-portals/portal-core/db.mjs';
+import { can, has, scopeWhere } from '@ooa-portals/portal-core/rbac.mjs';
+import { nextCounter } from '@ooa-portals/portal-core/kernel.mjs';
+import { parseMultipart, storeFiles, dropTemp, sendFile, showSize } from '@ooa-portals/portal-core/files.mjs';
+import { form, input, button, table, when, badge, pager, pageOf, textarea, checkbox } from '@ooa-portals/portal-core/ui.mjs';
 import { regionForCountry, mainCentre } from './geo.mjs';
 import { planFor } from './orgs.mjs';
 
@@ -209,6 +209,7 @@ function readCustom(fields, defs, before = {}) {
 
 export const ticketsModule = {
   id: 'tickets',
+  setupLinks: () => [{ group: 'Organisation', href: '/admin/fields', label: 'Extra ticket fields', perm: 'fields.manage' }],
   name: 'Tickets',
   depends: ['accounts', 'geo', 'orgs', 'teams'],
   migrations: [{
@@ -300,8 +301,6 @@ export const ticketsModule = {
       value: { all: { critical: 'critical', high: 'high', normal: 'normal', low: 'low' }, many: { critical: 'high', high: 'high', normal: 'normal', low: 'low' }, one: { critical: 'high', high: 'normal', normal: 'normal', low: 'low' } },
     },
     { key: 'files.max_mb', value: 25, label: 'Largest attachment in MB', group: 'Files', type: 'int' },
-    { key: 'files.clamd', value: '', label: 'Virus scanner (clamd host:port; empty = no scan)', group: 'Files' },
-    { key: 'files.refuse_unscanned', value: false, label: 'Refuse files when the scanner does not answer', group: 'Files', type: 'bool' },
   ],
   templates: [
     { key: 'ticket.waiting_reminder', label: 'Reminder: waiting on you', subject: '[#{{number}}] We are waiting for your answer: {{subject}}', body: 'Hello {{name}},\n\nTicket {{number}} waits for your answer since {{days}} days. Reply on {{link}}\nWithout an answer the ticket is resolved in {{left}} days.\n' },

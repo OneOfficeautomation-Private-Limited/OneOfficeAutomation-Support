@@ -1,8 +1,8 @@
 // Knowledge: suggests documentation pages while a ticket is being raised and on the ticket page for staff,
 // and offers a search of the documentation. The page list comes from the docs site (pages.json, built with the docs).
-import { html } from '../core/html.mjs';
-import { render, need, str } from '../core/app.mjs';
-import { input } from '../core/ui.mjs';
+import { html } from '@ooa-portals/portal-core/html.mjs';
+import { render, need, str } from '@ooa-portals/portal-core/app.mjs';
+import { input } from '@ooa-portals/portal-core/ui.mjs';
 import { isStaff } from './tickets.mjs';
 
 let cache = { at: 0, tried: 0, pages: [] };

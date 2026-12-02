@@ -3,13 +3,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { createDb, now } from '../src/core/db.mjs';
-import { createApp } from '../src/core/app.mjs';
+import { createDb, now } from '@ooa-portals/portal-core/db.mjs';
+import { createApp } from '@ooa-portals/portal-core/app.mjs';
 import { configFromEnv } from '../src/config.mjs';
 import { modules } from '../src/modules/index.mjs';
-import { hashPassword } from '../src/core/auth.mjs';
-import { loadAccess } from '../src/core/rbac.mjs';
-import { grantRoles } from '../src/modules/accounts.mjs';
+import { hashPassword } from '@ooa-portals/portal-core/auth.mjs';
+import { loadAccess } from '@ooa-portals/portal-core/rbac.mjs';
+import { grantRoles } from '@ooa-portals/portal-core/modules/accounts.mjs';
 import { createTicket, replyTicket, changeTicket } from '../src/modules/tickets.mjs';
 
 const config = configFromEnv();

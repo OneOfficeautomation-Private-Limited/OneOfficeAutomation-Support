@@ -1,10 +1,10 @@
 // Satisfaction: when a ticket is resolved, the person who raised it gets a link (valid 30 days, no sign-in needed)
 // to rate the help from 1 to 5 with a comment. The answer shows on the ticket for staff and in the reports.
-import { html, field } from '../core/html.mjs';
-import { render, int, str } from '../core/app.mjs';
-import { now, toDate, table as tbl } from '../core/db.mjs';
-import { sha256, token } from '../core/auth.mjs';
-import { form, button, textarea } from '../core/ui.mjs';
+import { html, field } from '@ooa-portals/portal-core/html.mjs';
+import { render, int, str } from '@ooa-portals/portal-core/app.mjs';
+import { now, toDate, table as tbl } from '@ooa-portals/portal-core/db.mjs';
+import { sha256, token } from '@ooa-portals/portal-core/auth.mjs';
+import { form, button, textarea } from '@ooa-portals/portal-core/ui.mjs';
 import { addEvent, isStaff } from './tickets.mjs';
 
 const LABELS = { 1: 'Very poor', 2: 'Poor', 3: 'Fair', 4: 'Good', 5: 'Very good' };

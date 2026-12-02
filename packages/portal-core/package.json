@@ -1,0 +1,20 @@
+{
+  "name": "@ooa-portals/portal-core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "What the support and store portals share: database, sign-in, roles and permissions, security, mail, files, pages, setup",
+  "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "exports": {
+    "./*": "./src/*",
+    "./public/*": "./public/*"
+  },
+  "dependencies": {
+    "busboy": "1.6.0",
+    "express": "5.3.0",
+    "mysql2": "3.24.6",
+    "nodemailer": "10.6.0"
+  }
+}

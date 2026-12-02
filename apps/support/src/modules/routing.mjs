@@ -1,11 +1,11 @@
 // Routing: rules (first match wins) that choose a team for a new ticket, then a person by round robin or least busy
 // (skipping people who are away or full); without a matching rule the team comes from level, region and product area.
 // Follow the sun: when a centre closes, urgent open tickets move to a team of the same level in a centre that is open.
-import { html, field, select } from '../core/html.mjs';
-import { render, need, str, int, checked } from '../core/app.mjs';
-import { table as tbl } from '../core/db.mjs';
-import { isOpen } from '../core/time.mjs';
-import { form, input, button, table, checkbox, badge } from '../core/ui.mjs';
+import { html, field, select } from '@ooa-portals/portal-core/html.mjs';
+import { render, need, str, int, checked } from '@ooa-portals/portal-core/app.mjs';
+import { table as tbl } from '@ooa-portals/portal-core/db.mjs';
+import { isOpen } from '@ooa-portals/portal-core/time.mjs';
+import { form, input, button, table, checkbox, badge } from '@ooa-portals/portal-core/ui.mjs';
 import { calendarFor } from './geo.mjs';
 import { teamFor } from './teams.mjs';
 import { addEvent, changeTicket } from './tickets.mjs';
@@ -56,6 +56,7 @@ export async function routeTicket(S, t, { level = null, actor = null, reason = n
 
 export const routingModule = {
   id: 'routing',
+  setupLinks: () => [{ group: 'Support', href: '/admin/routing', label: 'Routing rules', perm: 'routing.manage' }],
   name: 'Routing and assignment',
   optional: true,
   depends: ['tickets', 'teams'],

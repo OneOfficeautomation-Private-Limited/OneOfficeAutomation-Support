@@ -1,9 +1,9 @@
 // Escalation: to the next level with a reason and the steps already tried, back to a lower level with a reason,
 // management escalation asked by the partner, and (when switched on) the next level on a missed target.
-import { html, field, select } from '../core/html.mjs';
-import { need, str, forbidden, notFound } from '../core/app.mjs';
-import { can } from '../core/rbac.mjs';
-import { form, button, textarea } from '../core/ui.mjs';
+import { html, field, select } from '@ooa-portals/portal-core/html.mjs';
+import { need, str, forbidden, notFound } from '@ooa-portals/portal-core/app.mjs';
+import { can } from '@ooa-portals/portal-core/rbac.mjs';
+import { form, button, textarea } from '@ooa-portals/portal-core/ui.mjs';
 import { addEvent, loadTicket, changeTicket, isStaff } from './tickets.mjs';
 import { levels, nextLevel } from './teams.mjs';
 import { routeTicket } from './routing.mjs';
