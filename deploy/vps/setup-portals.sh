@@ -9,7 +9,7 @@
 set -euo pipefail
 
 [ "$(id -u)" = 0 ] || { echo "Run as root (sudo)." >&2; exit 1; }
-[ $# -ge 1 ] || { echo "Usage: setup-portals.sh <portal>...   portals: downloads" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "Usage: setup-portals.sh <portal>...   portals: downloads docs" >&2; exit 2; }
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BASE=/srv/portals
@@ -24,8 +24,8 @@ install -m 755 -o "$APPUSER" -g "$APPUSER" "$HERE/deploy-static.sh" "$HERE/rollb
 
 for APP in "$@"; do
   case "$APP" in
-    downloads) ;;
-    docs|support|store) echo "!! $APP is not built yet; skipped." >&2; continue ;;
+    downloads|docs) ;;
+    support|store) echo "!! $APP is not built yet; skipped." >&2; continue ;;
     *) echo "!! Unknown portal: $APP; skipped." >&2; continue ;;
   esac
   echo "==> $APP.oneofficeautomation.com"

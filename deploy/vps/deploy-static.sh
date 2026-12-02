@@ -15,16 +15,18 @@ ARCHIVE="$BASE/incoming/$ID.tgz"
 REL="$BASE/releases/$ID"
 KEEP=5
 HOST="$APP.oneofficeautomation.com"
+# the page that must answer 200 after the switch
+case "$APP" in docs) CHECK=/latest/ ;; *) CHECK=/ ;; esac
 
 [ -f "$ARCHIVE" ] || { echo "Archive not found: $ARCHIVE" >&2; exit 1; }
 
 answers() {
   # 200 over HTTP, or a redirect to HTTPS once certbot has run; then the HTTPS page itself must be 200.
   local code
-  code="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $HOST" http://127.0.0.1/ || true)"
+  code="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $HOST" http://127.0.0.1$CHECK || true)"
   if [ "$code" = 200 ]; then return 0; fi
   if [ "$code" = 301 ] || [ "$code" = 308 ]; then
-    code="$(curl -s -o /dev/null -w '%{http_code}' --resolve "$HOST:443:127.0.0.1" "https://$HOST/" || true)"
+    code="$(curl -s -o /dev/null -w '%{http_code}' --resolve "$HOST:443:127.0.0.1" "https://$HOST$CHECK" || true)"
     [ "$code" = 200 ] && return 0
   fi
   echo "Site answered $code" >&2
@@ -35,6 +37,14 @@ echo "==> Unpacking $APP $ID"
 rm -rf "$REL"; mkdir -p "$REL"
 tar -xzf "$ARCHIVE" -C "$REL"
 [ -f "$REL/index.html" ] || { echo "!! No index.html in the release: not switching" >&2; rm -rf "$REL"; exit 1; }
+
+# Docs: /latest/ is a link to the newest version folder named in latest-version.txt.
+if [ -f "$REL/latest-version.txt" ]; then
+  V="$(tr -d '[:space:]' < "$REL/latest-version.txt")"
+  case "$V" in *[!A-Za-z0-9._-]*|'') echo "!! Bad latest-version.txt" >&2; rm -rf "$REL"; exit 1 ;; esac
+  [ -d "$REL/$V" ] || { echo "!! latest-version.txt names $V, which is not in the release" >&2; rm -rf "$REL"; exit 1; }
+  ln -sfn "$V" "$REL/latest"
+fi
 
 PREVIOUS="$(readlink -f "$BASE/current" 2>/dev/null || true)"
 echo "==> Switching to $ID (previous: ${PREVIOUS:-none})"

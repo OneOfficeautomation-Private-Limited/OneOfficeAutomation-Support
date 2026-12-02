@@ -14,5 +14,8 @@
     "test": "npm run test --workspaces --if-present",
     "build:downloads": "npm run build --workspace apps/downloads",
     "build:downloads:sample": "npm run build:sample --workspace apps/downloads"
+  },
+  "overrides": {
+    "webpack": "5.112.2"
   }
 }

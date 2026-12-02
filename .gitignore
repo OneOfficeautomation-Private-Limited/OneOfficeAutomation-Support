@@ -5,3 +5,7 @@ dist/
 .env.*
 !.env.example
 *.log
+apps/docs/docs/
+apps/docs/sidebars.generated.json
+apps/docs/help-keys.json
+apps/docs/.docusaurus/

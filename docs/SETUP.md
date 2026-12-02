@@ -61,3 +61,22 @@ After that it refreshes itself every hour when a new release appears.
 
 Actions > Deploy downloads > Run workflow > `rollback` (empty: the release before; or a release id from the log).
 On the server: `/srv/portals/bin/rollback-static.sh downloads`.
+
+## Adding the docs portal (docs.oneofficeautomation.com)
+
+1. DNS: an **A** record `docs` pointing at the VPS IP address (as for `downloads`).
+2. On the VPS (root): `git pull` in the Portals folder, then
+   ```
+   sudo bash setup-portals.sh docs
+   sudo certbot --nginx -d docs.oneofficeautomation.com
+   ```
+3. Actions > **Deploy docs** > Run workflow (`deploy`, Platform ref `master`, or a release tag such as `v0.2.0`).
+   It takes about 10 minutes: it generates the pages from the Platform repository, builds the site and fails if any
+   Docs link the product shows has no page. After that it runs every night.
+
+The product already links to `https://docs.oneofficeautomation.com/<version>/...`, so the links start working as soon as
+this is live. `/` and `/latest/` go to the newest version.
+
+**Servers without internet access:** a company can host the built site (`apps/docs/dist`, or the release archive from the
+Deploy docs run) on its own web server at the root of a host name, for example `https://ooa-docs.example.local/`, and
+point **Settings > General > Help links** at it.
