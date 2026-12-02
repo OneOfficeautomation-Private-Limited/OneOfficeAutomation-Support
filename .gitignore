@@ -12,3 +12,5 @@ apps/docs/.docusaurus/
 
 # support portal: local database, uploads, sample sign-ins
 apps/support/data/
+# store portal: the same, plus the signed catalogue
+apps/store/data/
