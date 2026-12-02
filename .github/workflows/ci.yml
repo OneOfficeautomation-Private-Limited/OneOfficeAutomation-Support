@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Tests (every portal)
+        run: npm test
+      - name: Sample build of downloads (no GitHub calls)
+        run: npm run build:downloads:sample
+      - name: Shell scripts parse
+        run: for f in deploy/vps/*.sh; do bash -n "$f"; done
