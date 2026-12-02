@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # One-time setup of the portals on the VPS that already runs the main website. Run as root:
-#   git clone https://github.com/OneOfficeautomation-Private-Limited/OneOfficeAutomation-Portals
-#   cd OneOfficeAutomation-Portals/deploy/vps
-#   sudo bash setup-portals.sh downloads docs support store
+#   git clone https://github.com/OneOfficeautomation-Private-Limited/OneOfficeAutomation-Support
+#   cd OneOfficeAutomation-Support/deploy/vps
+#   sudo bash setup-portals.sh support
 # Read it first. It changes nothing of the main website: it does not edit /etc/nginx/sites-available/ooa, /srv/ooa,
 # the main database, the main PM2 process or the firewall. It needs the main website's setup to have run (nginx, certbot,
 # Node, PM2, MySQL and the deploy user). For support and store it adds each one's own database and database user.
@@ -11,7 +11,7 @@
 set -euo pipefail
 
 [ "$(id -u)" = 0 ] || { echo "Run as root (sudo)." >&2; exit 1; }
-[ $# -ge 1 ] || { echo "Usage: setup-portals.sh <portal>...   portals: downloads docs support store" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "Usage: setup-portals.sh support" >&2; exit 2; }
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BASE=/srv/portals
@@ -161,7 +161,7 @@ cat <<EOF
 Done. Next steps (see docs/SETUP.md):
   1. DNS in Hostinger hPanel: an A record for each portal ($*) pointing at this server's IP address.
   2. When the name resolves, HTTPS for each:   certbot --nginx -d <portal>.oneofficeautomation.com
-  3. GitHub secrets in the Portals repository, then run each portal's "Deploy ..." workflow once.
+  3. GitHub secrets in OneOfficeAutomation-Support, then run each portal's "Deploy ..." workflow once.
 EOF
 if [ -n "$NEW_SETUP_TOKEN" ]; then
   echo "  4. After the first deployment of support or store, open https://<portal>.oneofficeautomation.com/setup and create the first"
