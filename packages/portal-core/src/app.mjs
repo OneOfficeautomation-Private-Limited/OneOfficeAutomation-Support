@@ -3,7 +3,7 @@
 // A portal passes config.site = { id, name, cookie, css? } and config.publicDir (its own static files, served first).
 import express from 'express';
 import { timingSafeEqual } from 'node:crypto';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate, now } from './db.mjs';
@@ -51,16 +51,22 @@ function sameText(a, b) {
   return x.length === y.length && x.length > 0 && timingSafeEqual(x, y);
 }
 
-export function render(ctx, { title, body, status = 200, wide = false }) {
+/** Sends a page. hero: an optional band above the content (ui.mjs heroFull / heroSlim). */
+export function render(ctx, { title, body, status = 200, wide = false, hero = '' }) {
   ctx.menu = buildMenu(ctx);
-  ctx.res.status(status).type('html').send(String(page(ctx, { title, body, wide })));
+  ctx.res.status(status).type('html').send(String(page(ctx, { title, body, wide, hero })));
 }
+/** The menu: items marked public for everyone, the others for active people with the permission. */
 function buildMenu(ctx) {
-  if (!ctx.user || ctx.user.status !== 'active') return [];
+  if (!ctx.S?.modules) return [];
+  const active = ctx.user?.status === 'active';
   const items = [];
   for (const m of ctx.S.modules) {
     if (!ctx.S.enabled.has(m.id) || !m.menu) continue;
-    for (const it of m.menu(ctx) ?? []) if (!it.perm || [].concat(it.perm).some((p) => has(ctx.user, p))) items.push(it);
+    for (const it of m.menu(ctx) ?? []) {
+      if (it.public && !it.perm) { if (!active || !it.anonymousOnly) items.push(it); continue; }
+      if (active && (!it.perm || [].concat(it.perm).some((p) => has(ctx.user, p)))) items.push(it);
+    }
   }
   return items.sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
 }
@@ -148,6 +154,16 @@ export async function createApp({ db, config, modules, log = console }) {
   const brandCss = [config.publicDir && path.join(config.publicDir, 'brand.css'), path.join(here, '../../brand/brand.css')].filter(Boolean).find(existsSync);
   const brand = brandCss ? readFileSync(brandCss, 'utf8') : '';
   app.get('/static/brand.css', (req, res) => res.set('Cache-Control', 'public, max-age=3600').type('css').send(brand));
+  // brand/ (logo, icons, fonts, screenshots) next to brand.css, which loads its fonts from brand/fonts/: the portal's copy
+  // (put there by the deploy) or the shared one in the repository. No directory pages, no index files.
+  const brandDir = [config.publicDir && path.join(config.publicDir, 'brand'), path.join(here, '../../brand/brand')].filter(Boolean).find(existsSync);
+  S.shots = new Set();
+  if (brandDir) {
+    const shots = path.join(brandDir, 'shots');
+    if (existsSync(shots)) for (const f of readdirSync(shots)) if (/^[a-z0-9-]+\.(png|jpg)$/.test(f)) S.shots.add(f);
+    app.use('/static/brand', express.static(brandDir, { index: false, redirect: false, dotfiles: 'ignore', setHeaders: (res) => res.set('Cache-Control', 'public, max-age=86400') }));
+  }
+  app.get('/favicon.ico', (req, res) => res.redirect(301, '/static/brand/favicon.svg'));
   const staticOpts = { index: false, setHeaders: (res) => res.set('Cache-Control', 'public, max-age=3600') };
   if (config.publicDir) app.use('/static', express.static(config.publicDir, staticOpts));
   app.use('/static', express.static(path.join(here, '../public'), staticOpts));

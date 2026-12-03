@@ -9,7 +9,7 @@ import { now, table as tbl } from '@ooa-portals/portal-core/db.mjs';
 import { can, has, scopeWhere } from '@ooa-portals/portal-core/rbac.mjs';
 import { nextCounter } from '@ooa-portals/portal-core/kernel.mjs';
 import { parseMultipart, storeFiles, dropTemp, sendFile, showSize } from '@ooa-portals/portal-core/files.mjs';
-import { form, input, button, table, when, badge, pager, pageOf, textarea, checkbox } from '@ooa-portals/portal-core/ui.mjs';
+import { form, input, button, table, when, badge, pager, pageOf, textarea, checkbox, heroSlim } from '@ooa-portals/portal-core/ui.mjs';
 import { regionForCountry, mainCentre } from './geo.mjs';
 import { planFor } from './orgs.mjs';
 
@@ -175,6 +175,7 @@ async function labels(S) {
     priority: await map('priorities'), env: await map('environments'), level: await map('levels'),
   };
 }
+const initials = (name) => String(name ?? '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase() || '?';
 const prioBadge = (p, L) => badge(L.priority.get(p) ?? p, `p-${p}`);
 const statusBadge = (t, L) => badge(L.status.get(t.status) ?? t.status, `s-${t.status_cat}`);
 const opts = (items) => items.map((x) => ({ value: x.code, label: x.label }));
@@ -341,7 +342,7 @@ export const ticketsModule = {
     const db = S.db;
 
     // ---- list ----
-    r.get('/', need(), async (req, res) => res.redirect(303, has(req.ctx.user, 'tickets.view') ? '/tickets' : '/me'));
+    // "/" is the help centre's (help.mjs): visitors see it, signed-in people go on to /tickets
     r.get('/tickets', need('tickets.view'), async (req, res) => {
       const ctx = req.ctx;
       const u = ctx.user;
@@ -380,10 +381,14 @@ export const ticketsModule = {
       const teams = staff ? await db.all('SELECT id, name FROM teams WHERE active = 1 ORDER BY sort') : [];
       render(ctx, {
         title: 'Tickets', wide: true,
-        body: html`<h1>Tickets</h1>
-<nav class="tabs" aria-label="Views">${Object.entries(views).map(([k, v]) => html`<a href="${link(k)}"${raw(k === view ? ' aria-current="page"' : '')}>${v}</a>`)}</nav>
-<form class="filters" method="get" action="/tickets"><input type="hidden" name="view" value="${view}">
-${input('q', text, { placeholder: 'Number or words of the subject' })}
+        hero: heroSlim({
+          crumbs: [['/help', 'Help centre'], 'Tickets'], title: 'Tickets',
+          lead: staff ? 'Your queues: what is assigned to you, your teams and what nobody has yet.' : 'The tickets of your organisation and of the customers you look after.',
+          actions: has(u, 'tickets.create') ? html`<a class="btn on-navy" href="/tickets/new">New ticket</a>` : '',
+        }),
+        body: html`<nav class="tabs" aria-label="Views">${Object.entries(views).map(([k, v]) => html`<a href="${link(k)}"${raw(k === view ? ' aria-current="page"' : '')}>${v}</a>`)}</nav>
+<form class="filters" method="get" action="/tickets" role="search" aria-label="Filter tickets"><input type="hidden" name="view" value="${view}">
+<label class="sr-only" for="q">Number or words of the subject</label>${input('q', text, { placeholder: 'Number or words of the subject' })}
 ${select('priority', [...L.priority].map(([value, label]) => ({ value, label })), q.priority, { empty: 'Any priority' })}
 ${select('status', [...L.status].map(([value, label]) => ({ value, label })), q.status, { empty: 'Any state' })}
 ${select('area', [...L.area].map(([value, label]) => ({ value, label })), q.area, { empty: 'Any product area' })}
@@ -396,7 +401,7 @@ ${table(shown, [
   { label: 'Organisation', cell: (t) => t.org }, { label: 'Priority', cell: (t) => prioBadge(t.priority, L) }, { label: 'State', cell: (t) => statusBadge(t, L) },
   ...(staff ? [{ label: 'Level', cell: (t) => t.level }, { label: 'Team', cell: (t) => t.team ?? '' }, { label: 'Assigned', cell: (t) => t.assignee ?? html`<span class="muted">nobody</span>` }] : []),
   { label: 'Due', cell: (t) => extra.get(t.id) ?? '' }, { label: 'Changed', cell: (t) => when(ctx, t.updated_at) },
-], { empty: 'No tickets here.' })}${pager(ctx, { page, more: rows.length > 50 })}`,
+], { empty: 'No tickets in this view.' })}${pager(ctx, { page, more: rows.length > 50 })}`,
       });
     });
 
@@ -409,7 +414,8 @@ ${table(shown, [
       if (!draft.subject) {
         return render(ctx, {
           title: 'New ticket',
-          body: html`<h1>New ticket</h1><form method="get" action="/tickets/new" class="narrow">
+          hero: heroSlim({ crumbs: [['/tickets', 'Tickets'], 'New ticket'], title: 'New ticket', lead: 'First, in a few words: we look for articles that may answer it at once.' }),
+          body: html`<form method="get" action="/tickets/new" class="card narrow">
 ${draft.help ? html`<input type="hidden" name="help" value="${draft.help}">` : ''}${draft.version ? html`<input type="hidden" name="version" value="${draft.version}">` : ''}
 ${field('In a few words, what is wrong or what do you need?', input('subject', '', { required: true, max: 300 }))}
 ${field('Product area', select('area', areas, draft.product_area || null, { required: true, empty: 'Choose…' }))}
@@ -425,8 +431,9 @@ ${field('Product area', select('area', areas, draft.product_area || null, { requ
       const requesters = staff ? await db.all("SELECT u.id, u.name, o.name AS org FROM users u JOIN organisations o ON o.id = u.org_id WHERE u.status = 'active' ORDER BY o.name, u.name LIMIT 2000") : [];
       render(ctx, {
         title: 'New ticket',
-        body: html`<h1>New ticket</h1>${panels}
-${form(ctx, '/tickets/new', html`<div class="cols">
+        hero: heroSlim({ crumbs: [['/tickets', 'Tickets'], 'New ticket'], title: 'New ticket', lead: html`${draft.subject} · <a href="/tickets/new">change</a>` }),
+        body: html`${panels}
+${form(ctx, '/tickets/new', html`<section class="card"><h2>Details</h2><div class="form-grid">
 ${field('Subject', input('subject', draft.subject, { required: true, max: 300 }))}
 ${field('Organisation', select('org_id', orgs.map((o) => ({ value: o.id, label: o.name })), orgs.length === 1 ? orgs[0].id : u.org_id, { required: true, empty: orgs.length > 1 ? 'Choose…' : null }), 'Partners raise tickets for themselves or for one of their customers.')}
 ${staff ? field('On behalf of', select('requester_id', requesters.map((x) => ({ value: x.id, label: `${x.name} (${x.org})` })), null, { empty: 'Myself' })) : ''}
@@ -437,10 +444,11 @@ ${field('Environment', select('environment', opts(await S.lists.items('environme
 ${field('Who is affected?', select('impact', opts(await S.lists.items('impact')), 'one'))}
 ${field('How much work is stopped?', select('urgency', opts(await S.lists.items('urgency')), 'normal'))}
 ${staff ? field('Priority (empty: from impact and urgency)', select('priority', opts(await S.lists.items('priorities')), null, { empty: 'From impact and urgency' })) : ''}
-${cfs.map((f) => field(f.label, customInput(f, '')))}</div>
+${cfs.map((f) => field(f.label, customInput(f, '')))}</div></section>
+<section class="card"><h2>What happened</h2>
 ${field('Description', textarea('body', draft.help ? `Opened from the product help: ${draft.help}\n\n` : '', { rows: 10, required: true }), 'What did you do, what happened, what did you expect? Add error codes, the agent name and the time.')}
 ${field('Attachments', html`<input type="file" name="files" multiple>`, `Logs, screenshots, exported agents. Up to ${await S.settings.get('files.max_mb')} MB each, 10 files.`)}
-<p>${button('Raise the ticket')}</p>`, { multipart: true })}`,
+<p>${button('Raise the ticket')}</p></section>`, { multipart: true })}`,
       });
     });
     r.post('/tickets/new', need('tickets.create'), async (req, res) => {
@@ -511,7 +519,7 @@ ${field('Attachments', html`<input type="file" name="files" multiple>`, `Logs, s
         const who = e.author ?? 'System';
         if (e.kind === 'created' || e.kind === 'reply' || e.kind === 'note') {
           return html`<article class="msg ${e.kind === 'note' ? 'note' : e.audience === 'staff' ? 'staff' : 'partner'}" id="e${e.id}">
-<header><strong>${who}</strong>${e.audience === 'staff' && !staff ? html` <span class="muted">ONEOFFICEAUTOMATION support</span>` : ''} ${e.kind === 'note' ? badge('Internal note', 'warn') : ''}${data.via ? html` <span class="muted">by ${data.via}</span>` : ''} <span class="muted">${when(ctx, e.at)}</span></header>
+<header><span class="avatar" aria-hidden="true">${initials(who)}</span><strong>${who}</strong>${e.audience === 'staff' && !staff ? html` <span class="muted">ONEOFFICEAUTOMATION support</span>` : ''} ${e.kind === 'note' ? badge('Internal note', 'warn') : ''}${data.via ? html` <span class="muted">by ${data.via}</span>` : ''} <span class="muted">${when(ctx, e.at)}</span></header>
 <div class="body">${textBlock(e.body ?? '')}</div>${fileList}</article>`;
         }
         const line = e.kind === 'change' ? data.changes.map(describe).join('; ') + (data.reason ? ` (${data.reason})` : '')
@@ -522,11 +530,12 @@ ${field('Attachments', html`<input type="file" name="files" multiple>`, `Logs, s
       };
       render(ctx, {
         title: `${t.number} ${t.subject}`, wide: true,
-        body: html`<p class="muted"><a href="/tickets">Tickets</a> › <span class="mono">${t.number}</span></p>
-<h1>${t.subject}</h1>
-<p>${statusBadge(t, L)} ${prioBadge(t.priority, L)} ${Number(t.mgmt_escalated) ? badge('Management escalation', 'warn') : ''} ${merged ? html`Merged into <a href="/tickets/${merged.number}">${merged.number}</a>` : ''}</p>
-<div class="ticket">
-<div class="thread">${events.map(evHtml)}
+        hero: heroSlim({
+          crumbs: [['/tickets', 'Tickets'], t.number], title: t.subject,
+          meta: html`<span class="mono">${t.number}</span> ${statusBadge(t, L)} ${prioBadge(t.priority, L)} ${Number(t.mgmt_escalated) ? badge('Management escalation', 'warn') : ''} ${merged ? html`Merged into <a href="/tickets/${merged.number}">${merged.number}</a>` : ''}`,
+        }),
+        body: html`<div class="ticket">
+<div class="thread"><h2 class="sr-only">Conversation</h2>${events.map(evHtml)}
 ${canReply ? html`<section class="card" id="reply"><h2>${staff ? 'Reply or note' : 'Reply'}</h2>${form(ctx, `/tickets/${t.number}/reply`, html`
 ${textarea('body', '', { rows: 7 })}
 ${macros.length ? field('Standard answer', select('macro_id', macros.map((m) => ({ value: m.id, label: m.title })), null, { empty: 'None' }), 'Its text is added below what you wrote; it may also set the state.') : ''}

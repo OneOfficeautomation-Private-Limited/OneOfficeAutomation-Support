@@ -3,5 +3,5 @@
   "private": true,
   "version": "0.1.0",
   "description": "Shared look (CSS tokens and layout) for the four portals",
-  "files": ["brand.css"]
+  "files": ["brand.css", "brand/", "README.md"]
 }

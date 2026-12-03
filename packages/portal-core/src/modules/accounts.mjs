@@ -10,7 +10,7 @@ import {
   authorizeUrl, exchangeCode, PROVIDERS, token, signOutEverywhere, sha256,
 } from '../auth.mjs';
 import { validEmail } from '../mail.mjs';
-import { form, input, button, countrySelect, zoneSelect, table, when } from '../ui.mjs';
+import { form, input, button, countrySelect, zoneSelect, table, when, shot, heroSlim } from '../ui.mjs';
 import { validTz } from '../time.mjs';
 import { locales } from '../i18n.mjs';
 
@@ -52,12 +52,21 @@ export async function invite(S, by, { email, name, orgId = null, audience, roles
   return id;
 }
 
-function authPage(ctx, title, body) { return render(ctx, { title, body: html`<div class="narrow"><h1>${title}</h1>${body}</div>` }); }
+/** Sign-in and account pages: the form in a card at the left, the portal's few words (config.site.pitch) and a picture at the right. */
+function authPage(ctx, title, body) {
+  const p = ctx.S.config.site?.pitch ?? {};
+  return render(ctx, {
+    title,
+    body: html`<div class="auth"><section class="card auth-card"><h1>${title}</h1>${body}</section>
+<aside class="auth-aside">${p.title ? html`<h2>${p.title}</h2>` : ''}${p.text ? html`<p class="lead">${p.text}</p>` : ''}${p.points?.length ? html`<ul>${p.points.map((x) => html`<li>${x}</li>`)}</ul>` : ''}
+${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
+  });
+}
 
 async function providerButtons(S, next) {
   const out = [];
   for (const [p, def] of Object.entries(PROVIDERS)) if (S.config.oauth?.[p]?.clientId) out.push(html`<a class="btn secondary" href="/oauth/${p}?next=${encodeURIComponent(next)}">Continue with ${def.label}</a> `);
-  return out.length ? html`<p class="row">${out}</p><p class="muted">or with your e-mail address:</p>` : '';
+  return out.length ? html`<div class="auth-providers">${out}</div><p class="or">or with your e-mail address</p>` : '';
 }
 
 /** People who may approve sign-ups get a message about a new one. */
@@ -393,9 +402,8 @@ ${field('Password', input('password', '', { type: 'password', required: true, au
       const panels = await collect(ctx, 'profilePanels');
       render(ctx, {
         title: 'My account',
-        body: html`<h1>My account</h1>
-<p class="muted">${u.email}${org ? html` · ${org.name}` : ''} · ${roles.map((r) => r.name).join(', ') || 'No role yet'}</p>
-${links.length ? html`<p class="row">${links}</p>` : ''}
+        hero: heroSlim({ crumbs: [['/', 'Home'], 'My account'], title: 'My account', lead: html`${u.email}${org ? html` · ${org.name}` : ''} · ${roles.map((r) => r.name).join(', ') || 'No role yet'}` }),
+        body: html`${links.length ? html`<p class="row">${links}</p>` : ''}
 ${panels}
 <div class="cols">
 <section class="card"><h2>Profile</h2>${form(ctx, '/me', html`

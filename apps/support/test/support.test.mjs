@@ -331,3 +331,62 @@ test('privacy: export has no password; removing a person keeps the tickets', asy
   assert.ok(await ticket(t.id));
   assert.match((await db.get("SELECT body FROM ticket_events WHERE ticket_id = ? AND kind = 'created'", [t.id])).body, /removed/);
 });
+
+test('help centre: public for visitors, with the plans and targets from the database; signed-in people go to their tickets', async () => {
+  const home = await fetch(`${base}/`, { redirect: 'manual' });
+  assert.equal(home.status, 200, 'no sign-in needed');
+  const h = await home.text();
+  assert.match(h, /How can we help\?/);
+  assert.match(h, /class="site-header"/);
+  assert.match(h, /class="site-footer"/);
+  assert.match(h, /href="\/signin"/);
+  assert.match(h, /Browse by topic/);
+  assert.match(h, /Plans and response times/);
+  assert.match(h, /Premium/);
+  assert.match(h, /1 working day/, 'Standard, high: 540 working minutes');
+  assert.doesNotMatch(h, /style=/, 'no inline styles (the CSP refuses them)');
+  assert.match(home.headers.get('content-security-policy'), /style-src 'self'/);
+  // the numbers come from the targets set under Setup
+  await db.run("UPDATE sla_targets SET minutes = 90 WHERE metric = 'first_response' AND priority = 'critical' AND plan_id = (SELECT id FROM plans WHERE code = 'standard')");
+  assert.match(await (await fetch(`${base}/help`)).text(), /90 minutes/);
+  // no targets: no block
+  await S.setModule('sla', false);
+  assert.doesNotMatch(await (await fetch(`${base}/help`)).text(), /Plans and response times/);
+  await S.setModule('sla', true);
+  // search works without the docs site: it links to the documentation's own search
+  const s = await (await fetch(`${base}/help/search?q=schedule`)).text();
+  assert.match(s, /docs\.oneofficeautomation\.com\/search\?q=schedule/);
+  // signed in: on to the tickets; the help centre stays open at /help
+  const a = await signedIn('a@a.test');
+  const r = await a.go('/');
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get('location'), '/tickets');
+  const hp = await (await a.go('/help')).text();
+  assert.match(hp, /My tickets/);
+  assert.match(hp, /class="user-menu"/);
+  assert.equal((await a.go('/kb?q=x')).headers.get('location'), '/help/search?q=x', 'old links keep working');
+});
+
+test('brand: logo, fonts and icons served beside brand.css with their types; no folder listing', async () => {
+  const css = await fetch(`${base}/static/brand.css`);
+  assert.equal(css.status, 200);
+  assert.match(css.headers.get('content-type'), /text\/css/);
+  assert.match(await css.text(), /url\("brand\/fonts\/inter-latin-wght-normal\.woff2"\)/);
+  const logo = await fetch(`${base}/static/brand/logo.svg`);
+  assert.equal(logo.status, 200);
+  assert.match(logo.headers.get('content-type'), /image\/svg\+xml/);
+  assert.match(logo.headers.get('cache-control'), /max-age=86400/);
+  const font = await fetch(`${base}/static/brand/fonts/inter-latin-wght-normal.woff2`);
+  assert.equal(font.status, 200);
+  assert.match(font.headers.get('content-type'), /font\/woff2/);
+  assert.match((await fetch(`${base}/static/brand/apple-touch-icon.png`)).headers.get('content-type'), /image\/png/);
+  assert.equal((await fetch(`${base}/static/brand/fonts/`, { redirect: 'manual' })).status, 404);
+  assert.equal((await fetch(`${base}/static/brand/fonts`, { redirect: 'manual' })).status, 404);
+  assert.equal((await fetch(`${base}/static/brand/../../src/app.mjs`, { redirect: 'manual' })).status, 404);
+  assert.equal((await fetch(`${base}/favicon.ico`, { redirect: 'manual' })).headers.get('location'), '/static/brand/favicon.svg');
+  // screenshots appear only when their file exists at start-up
+  const home = await (await fetch(`${base}/`)).text();
+  assert.equal(home.includes('/static/brand/shots/console-overview.png'), S.shots.has('console-overview.png'));
+  assert.ok(!home.includes('/static/brand/shots/documents.png'), 'a missing picture is left out');
+  if (S.shots.has('console-overview.png')) assert.match((await fetch(`${base}/static/brand/shots/console-overview.png`)).headers.get('content-type'), /image\/png/);
+});

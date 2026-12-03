@@ -6,7 +6,13 @@ import { SETTING_DEFS, LIST_DEFS } from '../kernel.mjs';
 import { PERMISSIONS, SCOPES, SCOPE_LABELS } from '../rbac.mjs';
 import { MAIL_TEMPLATES } from '../mail.mjs';
 import { validTz } from '../time.mjs';
-import { form, input, button, table, when, checkbox, textarea, badge, pager, pageOf, zoneSelect } from '../ui.mjs';
+import { form, input, button, table, when, checkbox, textarea, badge, pager, pageOf, zoneSelect, tile, heroSlim } from '../ui.mjs';
+
+/** The icon of a Setup tile: the link's own (icon: '...'), else one that fits its address. */
+const SETUP_ICONS = [[/settings/, 'settings'], [/modules/, 'toggle'], [/lists|fields/, 'list'], [/roles/, 'key'], [/mail/, 'mail'], [/audit/, 'book'],
+  [/geo/, 'globe'], [/plans/, 'shield'], [/sla/, 'clock'], [/teams|staff|people/, 'users'], [/routing/, 'route'], [/macros/, 'chat'], [/webhooks|api/, 'plug'],
+  [/privacy/, 'shield'], [/approvals/, 'user'], [/publishers/, 'check'], [/catalogue/, 'layers'], [/review/, 'inbox']];
+export const setupIcon = (l) => l.icon ?? SETUP_ICONS.find(([re]) => re.test(l.href))?.[1] ?? 'settings';
 
 const ADMIN_PERMS = ['admin.settings', 'admin.lists', 'admin.roles', 'admin.modules', 'audit.view', 'mail.manage'];
 
@@ -57,10 +63,11 @@ export const adminModule = {
       const groups = [...new Set(['Organisation', ...links.map((l) => l.group), 'People and access', 'Connections and records'])];
       render(ctx, {
         title: 'Setup', wide: true,
-        body: html`<h1>Setup</h1><div class="cols">${groups.map((g) => {
+        hero: heroSlim({ crumbs: [['/', 'Home'], 'Setup'], title: 'Setup', lead: 'Settings, people and access, and the connections of this site. You see the parts your roles allow.' }),
+        body: html`${groups.map((g) => {
           const mine = links.filter((l) => l.group === g);
-          return mine.length ? html`<section class="card"><h2>${g}</h2><ul>${mine.map((l) => html`<li><a href="${l.href}">${l.label}</a></li>`)}</ul></section>` : '';
-        })}</div>`,
+          return mine.length ? html`<section class="tile-group"><h2>${g}</h2><div class="cols">${mine.map((l) => tile({ href: l.href, icon: setupIcon(l), title: l.label, desc: l.desc }))}</div></section>` : '';
+        })}`,
       });
     });
 

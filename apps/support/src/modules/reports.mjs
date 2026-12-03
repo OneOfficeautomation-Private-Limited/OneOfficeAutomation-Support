@@ -95,13 +95,13 @@ export const reportsModule = {
 ${staff ? select('region', regions.map((x) => ({ value: x.id, label: x.name })), ctx.query.region, { empty: 'All regions' }) : ''}
 ${staff ? select('team', teams.map((x) => ({ value: x.id, label: x.name })), ctx.query.team, { empty: 'All teams' }) : ''}
 <button class="btn secondary">Show</button> <a href="/reports/tickets.csv?${q}">Tickets of the period as CSV</a></form>
-<div class="tiles">
-<div class="tile"><span class="n">${ages.length}</span><span>open now</span></div>
-<div class="tile"><span class="n">${raised.length}</span><span>raised</span></div>
-<div class="tile"><span class="n">${resolved.length}</span><span>resolved</span></div>
-<div class="tile"><span class="n">${median != null ? showMinutes(median) : '–'}</span><span>median first answer (working time)</span></div>
-${sla.map((x) => html`<div class="tile"><span class="n">${pct(Number(x.met), Number(x.n))}</span><span>${{ first_response: 'first answers', next_response: 'next answers', resolution: 'resolutions' }[x.metric]} on time (${x.n})</span></div>`)}
-${csat ? html`<div class="tile"><span class="n">${csat.n ? Number(csat.avg).toFixed(1) : '–'}</span><span>satisfaction of ${csat.n} answers, ${pct(Number(csat.good), Number(csat.n))} good</span></div>` : ''}
+<div class="stats">
+<div class="stat"><span class="n">${ages.length}</span><span>open now</span></div>
+<div class="stat"><span class="n">${raised.length}</span><span>raised</span></div>
+<div class="stat"><span class="n">${resolved.length}</span><span>resolved</span></div>
+<div class="stat"><span class="n">${median != null ? showMinutes(median) : '–'}</span><span>median first answer (working time)</span></div>
+${sla.map((x) => html`<div class="stat"><span class="n">${pct(Number(x.met), Number(x.n))}</span><span>${{ first_response: 'first answers', next_response: 'next answers', resolution: 'resolutions' }[x.metric]} on time (${x.n})</span></div>`)}
+${csat ? html`<div class="stat"><span class="n">${csat.n ? Number(csat.avg).toFixed(1) : '–'}</span><span>satisfaction of ${csat.n} answers, ${pct(Number(csat.good), Number(csat.n))} good</span></div>` : ''}
 </div>
 <div class="cols">
 <section class="card"><h2>Open by state</h2>${counts(byStatus, stL)}</section>

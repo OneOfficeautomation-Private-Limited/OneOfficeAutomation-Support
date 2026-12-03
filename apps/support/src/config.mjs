@@ -10,7 +10,16 @@ export function configFromEnv(env = process.env) {
   if (env.GOOGLE_CLIENT_ID) oauth.google = { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET };
   if (env.GITHUB_CLIENT_ID) oauth.github = { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET };
   return {
-    site: { id: 'support', name: 'ONEOFFICEAUTOMATION support', cookie: 'ooa_support' },
+    site: {
+      id: 'support', name: 'ONEOFFICEAUTOMATION support', label: 'Support', cookie: 'ooa_support',
+      // the few words beside the sign-in form
+      pitch: {
+        title: 'Support for partners and customers',
+        text: 'Raise tickets, follow every answer and reach the right team in your region.',
+        points: ['Response targets by plan and priority', 'Teams in India, the United States and Europe', 'Answers by e-mail or here, in one conversation'],
+        shot: 'runs.png', alt: 'The Runs page of One CommandCenter, with sample data',
+      },
+    },
     publicDir: path.join(here, '../public'),
     port: Number(env.SUPPORT_PORT ?? 3101),
     host: env.SUPPORT_HOST ?? '127.0.0.1',

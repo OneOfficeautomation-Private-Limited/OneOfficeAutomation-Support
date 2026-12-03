@@ -29,40 +29,70 @@ export function select(name, options, current, { required = false, empty = null,
 }
 
 export function field(label, control, hint) {
-  return html`<label class="field"><span>${label}</span>${control}${hint ? html`<small class="muted">${hint}</small>` : ''}</label>`;
+  return html`<label class="field"><span>${label}</span>${control}${hint ? html`<small class="hint">${hint}</small>` : ''}</label>`;
 }
 
-/** The other portals, linked in every footer (the current one left out). */
-const PORTALS = [
-  { id: 'docs', label: 'Docs', url: 'https://docs.oneofficeautomation.com/' },
-  { id: 'downloads', label: 'Downloads', url: 'https://downloads.oneofficeautomation.com/' },
-  { id: 'support', label: 'Support', url: 'https://support.oneofficeautomation.com/' },
-  { id: 'store', label: 'Store', url: 'https://store.oneofficeautomation.com/' },
+/** The footer of every portal (the same four columns on all of them, see packages/brand/README.md). */
+const FOOTER = [
+  ['Product', [['Downloads', 'https://downloads.oneofficeautomation.com/'], ['Docs', 'https://docs.oneofficeautomation.com/'], ['Store', 'https://store.oneofficeautomation.com/']]],
+  ['Help', [['Support', 'https://support.oneofficeautomation.com/'], ['Contact', 'https://oneofficeautomation.com/contact'], ['FAQs', 'https://oneofficeautomation.com/resources/faqs']]],
+  ['Company', [['About', 'https://oneofficeautomation.com/about'], ['Partners', 'https://oneofficeautomation.com/partners'], ['Trust', 'https://oneofficeautomation.com/trust']]],
 ];
+const LOGO = '/static/brand/logo.svg';
 
-/** The page frame: top bar with the menu the person may see, flash message, content. The site (name, id) is config.site. */
-export function page(ctx, { title, body, wide = false }) {
+/** The menu entry for the page shown: the longest address that the path starts with ("/" only on the home page). */
+function currentHref(menu, p) {
+  let best = null;
+  for (const m of menu) {
+    const h = m.href;
+    if (h.startsWith('http')) continue;
+    const hit = h === '/' ? p === '/' : p === h || p.startsWith(`${h}/`);
+    if (hit && (!best || h.length > best.length)) best = h;
+  }
+  return best;
+}
+const initials = (name) => String(name ?? '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase() || '?';
+
+/**
+ * The page frame (packages/brand/README.md): skip link, header with the logo, the portal's name, the menu the person may see
+ * and the account menu, an optional hero band, the content, the footer. The site (id, name, label) is config.site.
+ */
+export function page(ctx, { title, body, wide = false, hero = '' }) {
   const u = ctx.user;
   const site = ctx.S?.config?.site ?? {};
   const name = site.name ?? 'ONEOFFICEAUTOMATION';
-  const menu = (ctx.menu ?? []).map((m) => html`<a href="${m.href}"${raw(ctx.path === m.href || ctx.path.startsWith(`${m.href}/`) ? ' aria-current="page"' : '')}>${m.label}</a>`);
-  const others = PORTALS.filter((p) => p.id !== site.id).map((p) => html` · <a href="${p.url}">${p.label}</a>`);
+  const label = site.label ?? name.split(' ').pop().replace(/^./, (c) => c.toUpperCase());
+  const menu = ctx.menu ?? [];
+  const cur = currentHref(menu, ctx.path ?? '');
+  const nav = menu.map((m) => html`<a href="${m.href}"${raw(m.href === cur ? ' aria-current="page"' : '')}${raw(m.href.startsWith('http') ? ' rel="noopener"' : '')}>${m.label}</a>`);
+  const next = ctx.path && ctx.path !== '/' && !/^\/(signin|signup|forgot|reset|accept|verify)/.test(ctx.path) ? `?next=${encodeURIComponent(ctx.path)}` : '';
+  const account = u
+    ? html`<details class="user-menu"><summary><span class="avatar" aria-hidden="true">${initials(u.name)}</span><span class="who">${u.name}</span></summary>
+<div class="menu"><a href="/me">My account</a>${form0(ctx, '/signout', html`<button class="link">Sign out</button>`)}</div></details>`
+    : html`<a class="btn" href="/signin${next}">Sign in</a>`;
+  const flash = ctx.flash ? html`<div class="flash notice ${{ error: 'bad', warn: 'warn' }[ctx.flash.kind] ?? 'ok'}" role="status">${ctx.flash.text}</div>` : '';
   return html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · ${name}</title>
+<link rel="icon" href="/static/brand/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/brand.css"><link rel="stylesheet" href="/static/app.css">${site.css ? html`<link rel="stylesheet" href="/static/${site.css}">` : ''}
 </head><body>
-<header class="topbar"><div class="in"><a class="brand" href="/">${name}</a>
-<nav aria-label="Main">${menu}</nav>
-<span class="spacer"></span>
-${u ? html`<span class="who"><a href="/me">${u.name}</a> <form method="post" action="/signout" class="inline">${csrfField(ctx)}<button class="link">Sign out</button></form></span>` : html`<a href="/signin${ctx.path && ctx.path !== '/' && ctx.path !== '/signin' ? `?next=${encodeURIComponent(ctx.path)}` : ''}">Sign in</a>`}
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="logo" href="/"><img src="${LOGO}" alt="ONEOFFICEAUTOMATION" width="65" height="40"><span class="portal">${label}</span></a>
+${nav.length ? html`<nav class="site-nav" aria-label="Main">${nav}</nav>` : ''}
+<div class="site-actions"><a class="site-link" href="https://oneofficeautomation.com/">oneofficeautomation.com</a>${account}</div>
 </div></header>
-<main class="${wide ? 'wide' : ''}">
-${ctx.flash ? html`<p class="flash ${ctx.flash.kind ?? 'ok'}" role="status">${ctx.flash.text}</p>` : ''}
-${body}
+${hero}
+<main id="main" class="wrap page${wide ? ' wide' : ''}">
+${flash}${body}
 </main>
-<footer>${name}${others}</footer>
+<footer class="site-footer"><div class="wrap">
+<div><a class="logo-pill" href="https://oneofficeautomation.com/"><img src="${LOGO}" alt="ONEOFFICEAUTOMATION" width="49" height="30"></a><p class="tagline">Automation for every office.</p></div>
+${FOOTER.map(([head, links]) => html`<div><h2>${head}</h2><ul>${links.map(([t, href]) => html`<li><a href="${href}">${t}</a></li>`)}</ul></div>`)}
+</div><div class="legal"><div class="wrap"><span>© ONEOFFICEAUTOMATION</span><a href="https://oneofficeautomation.com/privacy">Privacy</a><a href="https://oneofficeautomation.com/terms">Terms</a></div></div></footer>
 </body></html>`;
 }
+const form0 = (ctx, action, inner) => html`<form method="post" action="${action}"><input type="hidden" name="_csrf" value="${ctx.csrf ?? ''}">${inner}</form>`;
 
 export const csrfField = (ctx) => html`<input type="hidden" name="_csrf" value="${ctx.csrf ?? ''}">`;

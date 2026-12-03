@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs a Node portal (support, store) into a folder that runs on its own: the app, the shared brand stylesheet, the
+# Packs a Node portal (support, store) into a folder that runs on its own: the app, the shared brand (stylesheet, logo, fonts), the
 # shared core (packages/portal-core) and the production packages exactly as pinned in the lock file. Used by the deploy
 # workflows; nothing is downloaded on the VPS.
 # Usage: deploy/pack-node.sh <app> <out-dir>     (from the repository root, after npm ci; it reinstalls node_modules)
@@ -16,6 +16,7 @@ mkdir -p "$OUT/public"
 [ -d "apps/$APP/public" ] && cp -r "apps/$APP/public/." "$OUT/public/"
 [ -d "apps/$APP/scripts" ] && cp -r "apps/$APP/scripts" "$OUT/"
 cp packages/brand/brand.css "$OUT/public/brand.css"
+cp -r packages/brand/brand "$OUT/public/brand"            # logo, icons, fonts, screenshots (brand.css loads brand/fonts/)
 echo "${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || echo local)}" > "$OUT/REVISION"
 
 # Production packages of this app only. Most are shared at the top; a package another portal needs in a different
@@ -42,7 +43,7 @@ if [ -d packages/portal-core/node_modules ]; then
   find packages/portal-core/node_modules -maxdepth 2 -type l -delete
   cp -r packages/portal-core/node_modules "$OUT/$CORE/node_modules"
 fi
-for f in package.json src/server.mjs node_modules "$CORE/src/app.mjs"; do
+for f in package.json src/server.mjs node_modules "$CORE/src/app.mjs" public/brand.css public/brand/logo.svg public/brand/fonts; do
   [ -e "$OUT/$f" ] || { echo "!! $f is missing from the release" >&2; exit 1; }
 done
 echo "Release of $APP: $(du -sh "$OUT" | cut -f1), $(ls "$OUT/node_modules" | wc -l) top-level packages"
