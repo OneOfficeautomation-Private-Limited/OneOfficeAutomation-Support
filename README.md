@@ -30,4 +30,12 @@ npm start               # http://localhost:3101 (SQLite in apps/support/data)
 npm run seed:sample     # sample organisations, tickets and sign-ins
 ```
 
+## Sign-in gate
+
+While the portals are not open yet, support.oneofficeautomation.com can sit behind an owner-only sign-in: strangers see a "Coming soon" page
+at `/` and the browser's sign-in box everywhere else. It is off until the owner runs `gate.sh on` as root on the VPS.
+The files are in `deploy/vps/gate/`, the deploy workflow copies the page and the sign-in file to the server, and CI
+tests it with a real nginx. How it works, how to switch it on or off and how to change the password:
+[docs/SIGN-IN-GATE.md](docs/SIGN-IN-GATE.md).
+
 Setting it up on the server: [docs/SETUP.md](docs/SETUP.md).
