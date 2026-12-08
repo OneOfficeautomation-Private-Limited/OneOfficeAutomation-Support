@@ -1,8 +1,9 @@
 # Owner-only sign-in for the portals: plan and handover (8 Dec 2026)
 
-**Status: half built, nothing deployed.** This branch (`gate/owner-sign-in` in OneOfficeAutomation-Downloads) holds
-the work so far. Nothing has been pushed to `main`, and nothing on the VPS has changed. The four portals are still
-open to everyone.
+**Status (8 Dec, evening): built and tested, nothing deployed.** Branch `gate/owner-sign-in` in each of the four repos
+(OneOfficeAutomation-Docs, -Downloads, -Support and -Store) holds the same `deploy/vps/gate/`, the deploy step, the CI
+job and this file. The CI test with a real nginx 1.24 passes in all four. Nothing has been merged into `main`, and
+nothing on the VPS has changed: the four portals are still open to everyone. Next: section 4, step 2.
 
 ## 1. What the owner asked for, and the answers
 
@@ -59,17 +60,17 @@ changing anything.
 | # | Item | State |
 |---|---|---|
 | 1 | Coming soon page (option A) | **Done** in `deploy/vps/gate/soon/` (this branch). |
-| 2 | Sign-in at nginx: `gate.sh`, `nginx/*.conf` | **Written** (this branch). The awk edit and undo were tried by hand on a certbot-style docs file; the full test has **not run yet**. |
-| 3 | Open addresses: robots.txt, Coming soon, certificate renewal; noindex header | **Written**, part of item 2. |
+| 2 | Sign-in at nginx: `gate.sh`, `nginx/*.conf` | **Done** (this branch). The CI test (item 6) passes against each repo's own site file. |
+| 3 | Open addresses: robots.txt, Coming soon, certificate renewal; noindex header | **Done**, part of item 2, and tested. |
 | 4 | Credential | **Done.** User name `ooa-owner` and a random 24-character password are in `C:\Users\virup\OOA Portal Keys\portal-sign-in.txt` on the owner's PC. The hash line (the value for the GitHub secret) is in `PORTAL_GATE_HTPASSWD.txt` in the same folder. Never put the password in a repo or a chat. |
-| 5 | Deploy changes | **Partly done.** `sync-gate.sh` and `deploy-static.sh` are written. **Left:** <ul><li>a step "Sign-in gate files" in each of the four deploy workflows, after "Upload and activate", running `bash deploy/vps/gate/sync-gate.sh` with env `HOST`, `USER`, `PORT` and `GATE_HTPASSWD: ${{ secrets.PORTAL_GATE_HTPASSWD }}`;</li><li>add `deploy/vps/gate/**` to each workflow's push `paths`;</li><li>in `deploy-downloads.yml`, move "Set up SSH" before "Compare with the live site" (no `if:`), and read the live id with `ssh ... 'cat /srv/portals/downloads/current/build-id.txt'` instead of curl. Otherwise the hourly run sees 401 and redeploys every hour.</li></ul> |
-| 6 | CI test | **Written** (`test-gate.sh`). **Left:** add a job to `.github/workflows/ci.yml`: `runs-on: ubuntu-24.04`, checkout, `bash deploy/vps/gate/test-gate.sh`. The image has nginx 1.24, like the server; otherwise run `sudo apt-get install -y nginx`. Make it pass. |
-| 7 | Written down | This file. **Left:** <ul><li>a "Sign-in gate" section in each repo's README pointing here;</li><li>a copy of this file in each repo.</li></ul> |
-| 8 | Copy to the other three repos | **Left.** Copy `deploy/vps/gate/` (identical) and the `deploy-static.sh` change to OneOfficeAutomation-Docs, -Support and -Store, plus items 5-7 in each. Each repo's test uses its own `deploy/vps/nginx/<app>.conf`. |
+| 5 | Deploy changes | **Done** (8 Dec). <ul><li>Each deploy workflow has the step "Sign-in gate files" after "Upload and activate", running `bash deploy/vps/gate/sync-gate.sh` with `GATE_HTPASSWD: ${{ secrets.PORTAL_GATE_HTPASSWD }}`.</li><li>`deploy/vps/gate/**` is in each workflow's push `paths`.</li><li>`deploy-downloads.yml` sets up SSH before "Compare with the live site" and reads the live id over SSH, so the hourly run does not redeploy once the sign-in answers 401.</li><li>In downloads the step runs only when the site is deployed; "Run workflow" always deploys.</li></ul> |
+| 6 | CI test | **Done** (8 Dec). Job `sign-in-gate` in each repo's `ci.yml` (ubuntu-24.04, nginx 1.24) runs `test-gate.sh`: green in all four. `ci.yml` can also be started by hand ("Run workflow") on a branch. |
+| 7 | Written down | **Done** (8 Dec). This file is in each repo, and each README has a "Sign-in gate" section pointing here. |
+| 8 | Copy to the other three repos | **Done** (8 Dec). `deploy/vps/gate/` and `deploy-static.sh` are identical in all four repos; each repo's test uses its own `deploy/vps/nginx/<app>.conf`. Support and Store check their deployment on the app port (`/healthz`), so the sign-in does not affect it. |
 
 ## 4. Steps to finish (in this order)
 
-1. **Finish items 5-8** above.
+1. ~~**Finish items 5-8** above.~~ Done 8 Dec.
 2. **Get the CI test green** on a branch first. Then merge into `main`, one commit per item, in each of the four
    repos. Pushing to main deploys as usual; with the sign-in still off, sites look the same.
 3. **The owner adds the org secret.** In GitHub, go to OneOfficeautomation-Private-Limited > Settings > Secrets and
