@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,7 +22,7 @@ jobs:
       - name: Tests (SQLite)
         run: npm test
       - name: Shell scripts parse
-        run: for f in deploy/*.sh deploy/vps/*.sh; do [ -f "$f" ] && bash -n "$f"; done
+        run: for f in deploy/*.sh deploy/vps/*.sh deploy/vps/gate/*.sh; do [ -f "$f" ] && bash -n "$f"; done
       - name: PM2 file parses
         run: node -e "require('./deploy/vps/support/ecosystem.config.cjs')"
 
@@ -56,3 +57,13 @@ jobs:
           DB_PASSWORD: ci-only
           DB_NAME: ooa_support_test
         run: npm test --workspace apps/support
+
+  sign-in-gate:
+    # The owner-only sign-in (deploy/vps/gate) with a real nginx 1.24, the same as the server.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: nginx
+        run: command -v nginx || { sudo apt-get update -q && sudo apt-get install -y -q nginx; }
+      - name: Sign-in gate test
+        run: bash deploy/vps/gate/test-gate.sh
