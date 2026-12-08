@@ -22,12 +22,14 @@ case "$APP" in docs) CHECK=/latest/ ;; *) CHECK=/ ;; esac
 
 answers() {
   # 200 over HTTP, or a redirect to HTTPS once certbot has run; then the HTTPS page itself must be 200.
+  # With the owner-only sign-in on (deploy/vps/gate/gate.sh), 401 "sign in first" counts too: nginx serves the site,
+  # and the page's file was checked on disk before the switch.
   local code
   code="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $HOST" http://127.0.0.1$CHECK || true)"
-  if [ "$code" = 200 ]; then return 0; fi
+  if [ "$code" = 200 ] || [ "$code" = 401 ]; then return 0; fi
   if [ "$code" = 301 ] || [ "$code" = 308 ]; then
     code="$(curl -s -o /dev/null -w '%{http_code}' --resolve "$HOST:443:127.0.0.1" "https://$HOST$CHECK" || true)"
-    [ "$code" = 200 ] && return 0
+    if [ "$code" = 200 ] || [ "$code" = 401 ]; then return 0; fi
   fi
   echo "Site answered $code" >&2
   return 1
@@ -45,6 +47,8 @@ if [ -f "$REL/latest-version.txt" ]; then
   [ -d "$REL/$V" ] || { echo "!! latest-version.txt names $V, which is not in the release" >&2; rm -rf "$REL"; exit 1; }
   ln -sfn "$V" "$REL/latest"
 fi
+# The page the check below asks for must be in the release (with the sign-in on, nginx answers 401 before looking).
+[ -f "$REL${CHECK}index.html" ] || { echo "!! No ${CHECK}index.html in the release: not switching" >&2; rm -rf "$REL"; exit 1; }
 
 PREVIOUS="$(readlink -f "$BASE/current" 2>/dev/null || true)"
 echo "==> Switching to $ID (previous: ${PREVIOUS:-none})"

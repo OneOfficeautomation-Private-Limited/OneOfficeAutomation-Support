@@ -1,0 +1,23 @@
+/* The Coming soon page the portals show while only the owner can sign in (deploy/vps/gate). Look A: white bar with
+   the logo, navy band, navy footer. Colours from packages/brand/brand.css; every text pair is above 4.5:1
+   (white on navy 13.6, #C9D3F2 on navy 9.1, #8FB8FF on #172048 above 6.8). No scripts, nothing from other sites. */
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url(/_soon/fonts/poppins-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url(/_soon/fonts/inter-latin-wght-normal.woff2) format("woff2"); }
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #1F2A5C; color: #C9D3F2;
+  font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.bar { background: #fff; border-bottom: 1px solid #DFE4F3; min-height: 72px; padding: 14px clamp(16px, 5vw, 64px);
+  display: flex; align-items: center; }
+.bar img { height: 44px; width: auto; display: block; }
+.band { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 16px;
+  padding: 48px clamp(16px, 5vw, 64px); }
+h1 { margin: 0; color: #fff; font: 600 clamp(36px, 6vw, 56px)/1.05 Poppins, system-ui, sans-serif; }
+.band p { margin: 0; font-size: 18px; }
+.band a { color: #8FB8FF; }
+.foot { background: #172048; min-height: 64px; padding: 10px clamp(16px, 5vw, 64px); display: flex; align-items: center;
+  justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 14px; }
+.foot a { color: #8FB8FF; font-weight: 500; text-decoration: none; padding: 12px 0; }
+a:hover, a:focus-visible { color: #fff; text-decoration: underline; }
