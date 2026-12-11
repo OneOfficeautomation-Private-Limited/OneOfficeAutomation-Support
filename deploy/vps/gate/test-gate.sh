@@ -158,7 +158,13 @@ check "front page: noindex header" "$(get /)" 200 "" "X-Robots-Tag: noindex"
 check "content page: sign-in box" "$(get "$PROBE")" 401 data-ooa-soon "WWW-Authenticate: Basic"
 check "content page: noindex header" "$(get "$PROBE")" 401 "" "X-Robots-Tag: noindex"
 check "unknown page: sign-in box, nothing given away" "$(get /no-such-page)" 401 data-ooa-soon
-check "Sign in link: sign-in box" "$(get /signin)" 401 "" "WWW-Authenticate: Basic"
+check "Sign in link: sign-in box" "$(get /gate-signin)" 401 "" "WWW-Authenticate: Basic"
+check "Coming soon page links to the gate sign-in" "$(get /)" 200 'href="/gate-signin"'
+check "portal's own /signin: sign-in box first" "$(get /signin)" 401 "" "WWW-Authenticate: Basic"
+code="$(get /api/sso/backchannel-logout '' -X POST)"
+if [ "$code" = 401 ]; then echo "  FAIL  the sign-out call from oneofficeautomation.com asks for the sign-in"; FAILS=$((FAILS + 1));
+else echo "  ok    the sign-out call from oneofficeautomation.com needs no sign-in ($code)"; fi
+refuse "/api/sso/backchannel-logout/.. does not reach content" "$(get /api/sso/backchannel-logout/../../..$PROBE '' --path-as-is)"
 check "robots.txt: list nothing" "$(get /robots.txt)" 200 "Disallow: /"
 check "Coming soon style sheet" "$(get /_soon/soon.css)" 200 "Poppins"
 check "Coming soon font" "$(get /_soon/fonts/poppins-latin-600-normal.woff2)" 200
@@ -178,7 +184,7 @@ check "port 80 still sends to HTTPS" "$code" 301
 echo "==> Signed in"
 check "content page" "$(get "$PROBE" "$OWNER")" 200 "$WANT_PROBE"
 check "front page: the real one" "$(get / "$OWNER")" 200 "REAL HOME"
-check "Sign in link: on to the front page" "$(get /signin "$OWNER")" 200 'url=/'
+check "Sign in link: on to the front page" "$(get /gate-signin "$OWNER")" 200 'url=/'
 if [ "$APP" = docs ]; then check "docs content under /latest/" "$(get /latest/ "$OWNER")" 200 "REAL CONTENT"; fi
 
 echo "==> On again changes nothing"

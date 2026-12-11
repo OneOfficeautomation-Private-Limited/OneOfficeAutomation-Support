@@ -15,7 +15,7 @@
 #   - /etc/nginx/sites-available/ooa-portal-<app>: its HTTPS server block gets one include line, and a one-line
 #     "location = /" in that block (docs has one) becomes a comment. Both carry the mark "ooa-portal-gate", which
 #     "off" takes out again. A copy of the file as it was goes to /etc/nginx/ooa-portal-backups/ first.
-#   - nginx -t, reload, then the site is asked for robots.txt, its front page, /signin and a content page. If any
+#   - nginx -t, reload, then the site is asked for robots.txt, its front page, /gate-signin and a content page. If any
 #     answer is not the expected one, the file as it was is put back and nginx reloaded.
 #   - /srv/portals/bin/deploy-static.sh is refreshed: its check after a deployment takes "sign in first" as an answer.
 # Nothing else changes: not the main website, the certificates, the port-80 (redirect) block or the apps.
@@ -246,7 +246,7 @@ gate_on() {
   echo "==> Asking $HOST"
   if expect "robots.txt asks search engines to list nothing" /robots.txt 200 "Disallow: /" &&
      expect "the front page is the Coming soon page" / 200 "data-ooa-soon" &&
-     expect "Sign in asks for the user name and password" /signin 401 "data-ooa-soon" &&
+     expect "Sign in asks for the user name and password" /gate-signin 401 "data-ooa-soon" &&
      expect "a content page asks for the user name and password" "$PROBE" 401; then
     echo "==> Done: $HOST asks for the sign-in. Its front page says Coming soon."
     if [ ! -s "$GATE/htpasswd" ]; then

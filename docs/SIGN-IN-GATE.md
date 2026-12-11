@@ -25,12 +25,15 @@ Answers the owner gave (6 Dec):
 - nginx checks the user name and password before it sends anything.
 - Strangers see the Coming soon page at `/` (status 200, no sign-in box).
 - Any other address answers 401: the browser shows its sign-in box, and the Coming soon page is the body behind it.
-- The owner clicks "Sign in". That goes to `/signin`, which asks for the sign-in and then goes on to `/`. Because the
-  owner signed in at `/signin`, the browser sends the sign-in for the whole site, so `/` shows the real front page.
+- The owner clicks "Sign in". That goes to `/gate-signin`, which asks for the sign-in and then goes on to `/`. Because
+  the owner signed in at a top-level address, the browser sends the sign-in for the whole site, so `/` shows the real
+  front page. (`/signin` is the portal's own sign-in through oneofficeautomation.com, so the gate leaves it alone.)
 - These stay open without signing in:
   - `/robots.txt`, which answers `Disallow: /`;
   - `/_soon/*`, the Coming soon page and its files;
-  - `/.well-known/acme-challenge/*`, for certificate renewal.
+  - `/.well-known/acme-challenge/*`, for certificate renewal;
+  - `/api/sso/backchannel-logout`, the sign-out call from oneofficeautomation.com. The portal accepts it only with a
+    token signed by oneofficeautomation.com; a portal without single sign-on answers "not found".
 - Every answer carries `X-Robots-Tag: noindex, nofollow`.
 - One sign-in file, `/srv/portals/gate/htpasswd`, holds `user:hash` lines only. nginx reads it on every request, so
   a new password works without a reload. A missing or empty file lets nobody in.
@@ -41,9 +44,9 @@ Files, all in `deploy/vps/gate/`:
 |---|---|
 | `gate.sh` | The root script: `sudo bash gate.sh on|off <app>` and `gate.sh status`. "on" does four things: <ol><li>adds one marked include line to the HTTPS server block of `/etc/nginx/sites-available/ooa-portal-<app>`, and turns docs' one-line `location = /` into a comment;</li><li>backs up the file to `/etc/nginx/ooa-portal-backups/` first;</li><li>runs `nginx -t` and reloads;</li><li>asks the site four questions, and puts the old file back if any answer is wrong.</li></ol>"off" takes the marked lines out again, so the file is back byte for byte. |
 | `nginx/gate-map.conf` | Goes to `/etc/nginx/conf.d/ooa-portal-gate.conf`: a `map $uri` that turns the sign-in off for the open addresses. |
-| `nginx/gate.conf` | Goes to `/etc/nginx/snippets/ooa-portal-gate.conf`. It holds: <ul><li>`auth_basic`;</li><li>the 401 body;</li><li>the locations for `/_soon/`, `/robots.txt` and `/signin`.</li></ul> |
+| `nginx/gate.conf` | Goes to `/etc/nginx/snippets/ooa-portal-gate.conf`. It holds: <ul><li>`auth_basic`;</li><li>the 401 body;</li><li>the locations for `/_soon/`, `/robots.txt` and `/gate-signin`.</li></ul> |
 | `nginx/front-static.conf`, `front-node.conf` | The front page `location = /`: the real home page for the owner, Coming soon (200) for everyone else. `gate.sh` writes `snippets/ooa-portal-gate-<app>.conf` from these. |
-| `soon/` | The Coming soon page, the `/signin` page, the CSS, the logo and the fonts. It has no scripts. |
+| `soon/` | The Coming soon page, the `/gate-signin` page, the CSS, the logo and the fonts. It has no scripts. |
 | `sync-gate.sh` | Runs in the deploy workflows. Over SSH, as the deploy user, it copies `soon/` and the sign-in file (from the org secret `PORTAL_GATE_HTPASSWD`) to `/srv/portals/gate`. It checks the secret holds only `user:hash` lines and takes a lock. |
 | `test-gate.sh` | The CI test with a real nginx, using a certbot-style copy of the repo's site. It checks: <ul><li>signed out, signed in, wrong password;</li><li>robots, noindex and cache headers;</li><li>path tricks;</li><li>port 80;</li><li>"on" twice;</li><li>"off" puts the file back byte for byte;</li><li>a site file that is not as expected is left alone.</li></ul> |
 
