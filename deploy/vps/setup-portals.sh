@@ -149,6 +149,8 @@ for APP in "$@"; do
     downloads|docs) setup_static "$APP" ;;
     support) setup_node support 3101 ;;
     store) setup_node store 3102 ;;
+    partners) setup_node partners 3103 ;;
+    licenses) setup_node licenses 3104 ;;
     *) echo "!! Unknown portal: $APP; skipped." >&2 ;;
   esac
 done

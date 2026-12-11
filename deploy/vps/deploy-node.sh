@@ -7,9 +7,9 @@
 # Usage: deploy-node.sh <app> <release-id>   (the archive must already be at /srv/portals/<app>/incoming/<release-id>.tgz)
 set -euo pipefail
 
-APP="${1:?app missing (support or store)}"
+APP="${1:?app missing (support, store, partners or licenses)}"
 ID="${2:?release id missing}"
-case "$APP" in support) PORT=3101 ;; store) PORT=3102 ;; *) echo "Not a Node portal: $APP" >&2; exit 2 ;; esac
+case "$APP" in support) PORT=3101 ;; store) PORT=3102 ;; partners) PORT=3103 ;; licenses) PORT=3104 ;; *) echo "Not a Node portal: $APP" >&2; exit 2 ;; esac
 case "$ID" in *[!A-Za-z0-9._-]*|'') echo "Bad release id: $ID" >&2; exit 2 ;; esac
 
 BASE="/srv/portals/$APP"

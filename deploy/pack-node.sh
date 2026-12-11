@@ -5,9 +5,9 @@
 # Usage: deploy/pack-node.sh <app> <out-dir>     (from the repository root, after npm ci; it reinstalls node_modules)
 set -euo pipefail
 
-APP="${1:?app missing (support or store)}"
+APP="${1:?app missing (support, store, partners or licenses)}"
 OUT="${2:?output folder missing}"
-case "$APP" in support|store) ;; *) echo "Not a Node portal: $APP" >&2; exit 2 ;; esac
+case "$APP" in support|store|partners|licenses) ;; *) echo "Not a Node portal: $APP" >&2; exit 2 ;; esac
 [ -f package-lock.json ] || { echo "Run it from the repository root" >&2; exit 2; }
 
 rm -rf "$OUT"; mkdir -p "$OUT"
