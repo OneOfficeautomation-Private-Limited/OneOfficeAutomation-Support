@@ -45,8 +45,8 @@ MARK=ooa-portal-gate
 die() { echo "!! $*" >&2; exit 1; }
 usage() { sed -n '2,9p' "$0" >&2; exit 2; }
 
-BODY="$(mktemp)"; TMP="$(mktemp)"
-trap 'rm -f "$BODY" "$TMP"' EXIT
+BODY="$(mktemp)"; TMP="$(mktemp)"; HDRS="$(mktemp)"
+trap 'rm -f "$BODY" "$TMP" "$HDRS"' EXIT
 
 app_info() { # <app>: what this portal is and where its files are
   PORT=""
@@ -71,10 +71,10 @@ nginx_group() { # the group nginx's workers run as (www-data on Ubuntu)
   id -gn "${u:-www-data}"
 }
 
-ask() { # <path> [user:password]: prints the status code, keeps the body in $BODY
+ask() { # <path> [user:password]: prints the status code, keeps the body in $BODY and the headers in $HDRS
   local auth=()
   if [ -n "${2:-}" ]; then auth=(-u "$2"); fi
-  curl -s -o "$BODY" -w '%{http_code}' --max-time 10 "${CURL_EXTRA[@]}" "${auth[@]}" \
+  curl -s -o "$BODY" -D "$HDRS" -w '%{http_code}' --max-time 10 "${CURL_EXTRA[@]}" "${auth[@]}" \
     --resolve "$HOST:$HTTPS_PORT:127.0.0.1" "https://$HOST:$HTTPS_PORT$1" || true
 }
 
@@ -91,11 +91,14 @@ expect() { # <what> <path> <status> [text the page must hold]: tries for 5 s (a 
   return 1
 }
 
-expect_open() { # <what> <path>: answers, and not with "sign in first"
+expect_open() { # <what> <path>: answers, and not with this gate's sign-in (the browser box or the Coming soon page).
+  # A 401 from the site itself is fine: a private portal (single sign-on) shows its own sign-in page.
   local i code=""
   for i in 1 2 3 4 5 6 7 8 9 10; do
     code="$(ask "$2")"
-    if [ "$code" != 401 ] && [ "$code" != 000 ]; then echo "    ok    $1 ($2 answers $code)"; return 0; fi
+    if [ "$code" != 000 ] && ! grep -qi '^WWW-Authenticate: *Basic' "$HDRS" && ! grep -q 'data-ooa-soon' "$BODY"; then
+      echo "    ok    $1 ($2 answers $code)"; return 0
+    fi
     sleep 0.5
   done
   echo "    WRONG $1 ($2 answers $code)" >&2
@@ -267,7 +270,7 @@ gate_off() {
     cat "$TMP" > "$SITE"
     if ! nginx_test; then put_back; die "nginx -t failed without the sign-in: nothing changed."; fi
     nginx_reload
-    if ! expect_open "a content page opens without signing in" "$PROBE"; then
+    if ! expect_open "a content page no longer asks for the owner sign-in" "$PROBE"; then
       put_back; die "$HOST did not answer as expected: the sign-in is back."
     fi
   else
@@ -279,7 +282,7 @@ gate_off() {
     if nginx_test; then nginx_reload; fi
     echo "    No portal has the sign-in now: its nginx rules are removed ($GATE is kept; delete it by hand if you like)."
   fi
-  echo "==> Done: $HOST is public again."
+  echo "==> Done: $HOST has no owner-only sign-in now (public, unless the site has its own single sign-on)."
 }
 
 gate_status() {

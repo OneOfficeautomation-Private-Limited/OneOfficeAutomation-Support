@@ -202,6 +202,31 @@ cmp -s "$SITE" "$W/site.original" && echo "  ok    the site file is back byte fo
 check "content page is public again" "$(get "$PROBE")" 200 "$WANT_PROBE"
 [ ! -e "$W/conf.d/ooa-portal-gate.conf" ] && echo "  ok    the nginx rules are removed" || { echo "  FAIL  rules left"; FAILS=$((FAILS + 1)); }
 
+if [ "$KIND" = node ]; then
+  echo "==> Off in front of a private portal (its own sign-in answers 401)"
+  bash "$HERE/gate.sh" on "$APP" >/dev/null
+  kill "$UP_PID" 2>/dev/null || true; wait "$UP_PID" 2>/dev/null || true
+  cat > "$W/private.py" <<'PY'
+import sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        b = b'<h1>Sign in to the portal</h1>'
+        self.send_response(200 if self.path == '/' else 401)
+        self.send_header('Content-Type', 'text/html'); self.send_header('Content-Length', str(len(b)))
+        self.end_headers(); self.wfile.write(b)
+    def log_message(self, *a): pass
+HTTPServer(('127.0.0.1', int(sys.argv[1])), H).serve_forever()
+PY
+  python3 "$W/private.py" "$PORT" & UP_PID=$!
+  for i in $(seq 1 20); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 0.25; done
+  if bash "$HERE/gate.sh" off "$APP"; then echo "  ok    off works in front of a private portal"; else echo "  FAIL  off put the gate back in front of a private portal"; FAILS=$((FAILS + 1)); fi
+  check "no gate line left" "$(grep -c '; # ooa-portal-gate$' "$SITE" || true)" 0
+  check "content page: the portal's own sign-in" "$(get "$PROBE")" 401 "Sign in to the portal"
+  get "$PROBE" >/dev/null
+  if grep -qi '^WWW-Authenticate: *Basic' "$H"; then echo "  FAIL  the browser sign-in box is still asked for"; FAILS=$((FAILS + 1)); else echo "  ok    no browser sign-in box"; fi
+fi
+
 if [ "$FAILS" -gt 0 ]; then
   echo "!! $FAILS check(s) failed. nginx error log:"; tail -n 30 "$W/error.log" || true
   exit 1
