@@ -1,6 +1,7 @@
 // Settings from the environment (on the server: /srv/portals/support/shared/support.env, read with node --env-file).
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ssoConfigFromEnv } from '@ooa-portals/portal-core/modules/sso.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -33,6 +34,8 @@ export function configFromEnv(env = process.env) {
     mailFrom: env.MAIL_FROM ?? 'ONEOFFICEAUTOMATION support <support@oneofficeautomation.com>',
     setupToken: env.SUPPORT_SETUP_TOKEN && env.SUPPORT_SETUP_TOKEN.length >= 24 ? env.SUPPORT_SETUP_TOKEN : null,
     oauth,
+    // single sign-on with oneofficeautomation.com (SSO=on and the SSO_* values; see packages/portal-core/docs/SSO.md)
+    sso: ssoConfigFromEnv(env, 'support'),
     inbound: env.IMAP_HOST ? { host: env.IMAP_HOST, port: Number(env.IMAP_PORT ?? 993), user: env.IMAP_USER, password: env.IMAP_PASSWORD, address: env.INBOUND_ADDRESS ?? env.IMAP_USER, mailbox: env.IMAP_MAILBOX ?? 'INBOX' } : null,
     docsUrl: (env.DOCS_URL ?? 'https://docs.oneofficeautomation.com').replace(/\/$/, ''),
     allowHttpWebhooks: env.ALLOW_HTTP_WEBHOOKS === '1',

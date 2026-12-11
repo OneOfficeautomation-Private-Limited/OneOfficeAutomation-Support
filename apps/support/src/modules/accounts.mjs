@@ -4,7 +4,7 @@ import { html, field, select } from '@ooa-portals/portal-core/html.mjs';
 import { createAccountsModule, grantRoles, notifyApprovers } from '@ooa-portals/portal-core/modules/accounts.mjs';
 
 /** After the e-mail check: join the organisation of the e-mail domain when allowed, otherwise tell the approvers. */
-async function onVerified(S, u) {
+export async function onVerified(S, u) {
   const db = S.db;
   if (await S.settings.get('accounts.auto_join_domain')) {
     const org = await db.get("SELECT * FROM organisations WHERE domain = ? AND status = 'active'", [u.email.split('@')[1]]);
