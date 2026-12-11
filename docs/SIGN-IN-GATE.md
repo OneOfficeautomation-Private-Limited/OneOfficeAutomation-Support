@@ -106,7 +106,8 @@ changing anything.
   2. Set the org secret to `ooa-owner:<hash>`.
   3. Run any portal's deploy workflow. The new password works at once.
 - **Undo, per site:** `sudo bash gate.sh off <app>`. The site file goes back exactly as it was, and the site is public
-  again. When the last site is off, the nginx rules are removed too.
+  again (or, on a portal with its own single sign-on, shows its own sign-in page: the check after `off` accepts
+  that and only fails while the owner sign-in still answers). When the last site is off, the nginx rules are removed too.
 - **Optional, afterwards:**
   - remove the workflow step;
   - delete the org secret;
