@@ -103,7 +103,21 @@ expect_open() { # <what> <path>: answers, and not with "sign in first"
 }
 
 nginx_test() { "${NGINX_CMD[@]}" -t -q; }
-nginx_reload() { "${RELOAD_CMD[@]}"; }
+# A reload is graceful: until the old workers have gone they still take new connections with the old settings, so the
+# checks after a switch could pass (or fail) against the old ones. Wait up to 10 s for them to go and a new one to start.
+nginx_workers() { pgrep -f '^nginx: worker process' || true; }
+nginx_reload() {
+  local old i p left
+  old="$(nginx_workers)"
+  "${RELOAD_CMD[@]}"
+  for i in $(seq 1 40); do
+    left=0
+    for p in $old; do [ -d "/proc/$p" ] && left=1; done
+    if [ "$left" = 0 ] && [ -n "$(nginx_workers)" ]; then return 0; fi
+    sleep 0.25
+  done
+  echo "    (old nginx workers are still finishing their connections; carrying on)" >&2
+}
 
 backup() {
   install -d -m 700 "$BACKUPS"
