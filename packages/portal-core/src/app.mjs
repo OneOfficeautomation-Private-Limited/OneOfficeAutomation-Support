@@ -140,11 +140,13 @@ export async function createApp({ db, config, modules, log = console }) {
   app.set('trust proxy', 'loopback');
   app.set('query parser', 'simple');
   const baseOrigin = new URL(config.baseUrl).origin;
+  // forms may also lead to the sign-in service (sign-out goes on to oneofficeautomation.com)
+  const formAction = ["'self'", ...(config.sso?.enabled && config.sso.issuer ? [new URL(config.sso.issuer).origin] : [])].join(' ');
   const SESSION_COOKIE = config.site?.cookie ?? DEFAULT_COOKIE;
 
   app.use((req, res, next) => {
     res.set({
-      'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      'Content-Security-Policy': `default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action ${formAction}`,
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'Cache-Control': 'no-store',
     });

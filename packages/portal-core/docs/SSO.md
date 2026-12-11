@@ -21,6 +21,7 @@ refuses to start when a value is missing.
 | `SSO_KEY` | Seals the stored refresh tokens. `openssl rand -hex 32`, made on the server, never copied anywhere | **yes** |
 | `SSO_BREAKGLASS_EMAIL` | The one local admin who may sign in with a password at `/local-signin` | no |
 | `SSO_NOTIFY_EMAIL` | Who gets the e-mail when break-glass is used (default: the break-glass address) | no |
+| `SSO_PRIVATE` | `on`: the whole portal is for signed-in people with access; everyone else gets the sign-in page (default `off`) | no |
 
 ## Registry entry on .com (admin > Portals)
 
@@ -44,7 +45,13 @@ refuses to start when a value is missing.
   60 minutes (`sso.idp_unreachable` in the audit log).
 - .com posts `logout_token` to `/api/sso/backchannel-logout`: with `sid` that session ends, with only `sub` every
   session of that person. Each token is accepted once.
-- Sign-out ends the portal session, revokes the refresh token and sends the browser to .com's sign-out.
+- Sign-out ends the portal session, revokes the refresh token and sends the browser to .com's sign-out. The page's
+  `form-action` allows the .com address for this.
+- With `SSO_PRIVATE=on`: a signed-out visitor gets the "Sign in to <portal>" page at every address (200 at `/`,
+  401 elsewhere), with the button to .com and a link to create an account there. Open: the sign-in addresses
+  (`/signin`, `/sso/*`, `/signed-out`, `/local-signin`), `/api/*`, `/static/*`, `/healthz` and `/robots.txt`
+  (`Disallow: /`). Every answer carries `X-Robots-Tag: noindex, nofollow`.
+- After signing in, the browser never lands on a sign-in or sign-out address (it goes to `/` instead).
 - Sign-up, password sign-in, reset links, invitations, Google/GitHub and `/setup` are closed. Sessions made before
   the switch went on end at the next page.
 

@@ -16,12 +16,14 @@
 // - Local sign-up, passwords, reset links, invitations, Google/GitHub and /setup are closed. Only the one break-glass
 //   admin (SSO_BREAKGLASS_EMAIL) may sign in with a password, at /local-signin; each use is logged and e-mailed.
 // - Portal sessions made before the switch went on (without a single sign-on record) are ended.
+// - SSO_PRIVATE=on: the whole portal is for signed-in people with access. Everyone else gets the sign-in page (the
+//   front page too); only the sign-in addresses, /robots.txt (list nothing), /static and /healthz stay open.
 import { createCipheriv, createDecipheriv, createHash, createPublicKey, randomBytes, verify as verifySig } from 'node:crypto';
 import { html, field } from '../html.mjs';
 import { render, str } from '../app.mjs';
 import { now, toDate, table } from '../db.mjs';
 import { checkPassword, rateLimiter, recordFailedLogin, isLocked, sha256, token } from '../auth.mjs';
-import { form, input, button } from '../ui.mjs';
+import { form, input, button, shot } from '../ui.mjs';
 
 const CHECK_MS = 14 * 60000; // use the refresh token at least every 15 minutes (contract section 4)
 const RETRY_MS = 60000; // while .com cannot be reached, try again after a minute
@@ -42,6 +44,7 @@ export function ssoConfigFromEnv(env, portal) {
     clientId: env.SSO_CLIENT_ID || '',
     clientSecret: env.SSO_CLIENT_SECRET || '',
     key: null,
+    privateSite: String(env.SSO_PRIVATE ?? 'off').toLowerCase() === 'on',
     breakglassEmail: (env.SSO_BREAKGLASS_EMAIL || '').trim().toLowerCase(),
     notifyEmail: (env.SSO_NOTIFY_EMAIL || env.SSO_BREAKGLASS_EMAIL || '').trim().toLowerCase(),
   };
@@ -234,7 +237,22 @@ export function createSsoModule(o = {}) {
       const base = S.config.baseUrl;
       const redirectUri = `${base}/sso/callback`;
       const page = (ctx, title, body, status = 200) => render(ctx, { status, title, body: html`<section class="card narrow"><h1>${title}</h1>${body}</section>` });
-      const safeNext = (n) => (typeof n === 'string' && /^\/(?!\/)[\w\-/?=&%.#]*$/.test(n) && !n.startsWith('/sso/') ? n : '/');
+      // where to go after signing in: a page of this portal, never a sign-in or sign-out address
+      const safeNext = (n) => (typeof n === 'string' && /^\/(?!\/)[\w\-/?=&%.#]*$/.test(n) && !/^\/(sso\/|signin|signout|signed-out|local-signin)/.test(n) ? n : '/');
+      const label = S.config.site?.label ?? S.config.site?.name ?? 'this portal';
+      /** The sign-in page of a private portal: a button to .com, and the portal's few words beside it. */
+      const wall = (ctx, { status = 200, next = '/', note = '' } = {}) => {
+        const p = S.config.site?.pitch ?? {};
+        return render(ctx, {
+          status, title: `Sign in to ${label}`,
+          body: html`<div class="auth"><section class="card auth-card"><h1>Sign in to ${label}</h1>
+${note ? html`<p class="notice">${note}</p>` : ''}<p>${S.config.site?.name ?? label} is open to people with access. Sign in with your oneofficeautomation.com account.</p>
+<p><a class="btn" href="/sso/start?next=${encodeURIComponent(next)}">Sign in with OneOfficeAutomation</a></p>
+<p class="muted">No account yet? <a href="${cfg.issuer}/signup">Create one on oneofficeautomation.com</a>, then ask for access to ${label}.</p></section>
+<aside class="auth-aside">${p.title ? html`<h2>${p.title}</h2>` : ''}${p.text ? html`<p class="lead">${p.text}</p>` : ''}${p.points?.length ? html`<ul>${p.points.map((x) => html`<li>${x}</li>`)}</ul>` : ''}
+${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
+        });
+      };
 
       /** Ends the portal session (and its single sign-on record). */
       const endSession = async (sessionId) => {
@@ -310,6 +328,18 @@ export function createSsoModule(o = {}) {
         }
       });
 
+      // ---- a private portal (SSO_PRIVATE=on): nothing without signing in ----
+      const OPEN = /^\/(signin|signed-out|local-signin|robots\.txt)$|^\/sso\//;
+      r.get('/robots.txt', (req, res, next) => (cfg.privateSite ? res.type('text').send('User-agent: *\nDisallow: /\n') : next()));
+      r.use((req, res, next) => {
+        if (!cfg.privateSite) return next();
+        res.set('X-Robots-Tag', 'noindex, nofollow');
+        const ctx = req.ctx;
+        if (req.path.startsWith('/api/') || OPEN.test(req.path) || ctx?.user) return next();
+        if (req.method !== 'GET' && req.method !== 'HEAD') return page(ctx, 'Sign in first', html`<p><a class="btn" href="/signin">Sign in</a></p>`, 401);
+        return wall(ctx, { status: req.path === '/' ? 200 : 401, next: safeNext(req.originalUrl) });
+      });
+
       // ---- sign-in through .com ----
       const ended = {
         session: 'Sign in again with your oneofficeautomation.com account.',
@@ -324,6 +354,7 @@ export function createSsoModule(o = {}) {
         const why = ended[String(req.query.ended ?? '')];
         if (why) {
           await ctx.ensureSession();
+          if (cfg.privateSite) return wall(ctx, { next, note: why });
           return page(ctx, 'Sign in', html`<p>${why}</p><p><a class="btn" href="/sso/start?next=${encodeURIComponent(next)}">Sign in with OneOfficeAutomation</a></p>`);
         }
         res.redirect(303, `/sso/start?next=${encodeURIComponent(next)}`);
