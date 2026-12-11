@@ -40,6 +40,9 @@ trap '"'"'rm -rf "$T"'"'"' EXIT
 tar -xzf - -C "$T" --no-same-owner --no-same-permissions
 ID="$(date +%Y%m%d%H%M%S)-$$"
 mv "$T/soon" "$G/soon.$ID"
+# mktemp makes 700 folders and the files came over as 600: open them to the nginx group before the switch.
+find "$G/soon.$ID" -type d -exec chmod 2750 {} +
+find "$G/soon.$ID" -type f -exec chmod 640 {} +
 ln -sfn "soon.$ID" "$G/soon.new"
 mv -Tf "$G/soon.new" "$G/soon"
 for d in "$G"/soon.*; do

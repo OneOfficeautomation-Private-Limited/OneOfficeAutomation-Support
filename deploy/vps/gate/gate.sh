@@ -54,7 +54,7 @@ app_info() { # <app>: what this portal is and where its files are
     docs)      KIND=static; PROBE=/latest/ ;;
     downloads) KIND=static; PROBE=/index.html ;;
     support)   KIND=node; PORT=3101; PROBE=/help ;;
-    store)     KIND=node; PORT=3102; PROBE=/browse ;;
+    store)     KIND=node; PORT=3102; PROBE=/items ;;
     *) echo "Unknown portal: '$1' (docs, downloads, support or store)" >&2; exit 2 ;;
   esac
   HOST="$1.$DOMAIN"

@@ -26,7 +26,7 @@ case "$APP" in
   docs)      KIND=static; PROBE=/latest/ ;;
   downloads) KIND=static; PROBE=/index.html ;;
   support)   KIND=node; PORT=3101; PROBE=/help ;;
-  store)     KIND=node; PORT=3102; PROBE=/browse ;;
+  store)     KIND=node; PORT=3102; PROBE=/items ;;
   *) echo "Unknown portal $APP" >&2; exit 2 ;;
 esac
 echo "==> Testing the sign-in for $APP ($CONF) with $(nginx -v 2>&1)"
@@ -94,7 +94,7 @@ echo 'Back soon' > "$W/srv/$APP/holding/holding.html"
 if [ "$KIND" = node ]; then
   echo '<p>REAL HOME</p>' > "$W/up/index.html"
   echo '<p>REAL CONTENT</p>' > "$W/up/help"
-  echo '<p>REAL CONTENT</p>' > "$W/up/browse"
+  echo '<p>REAL CONTENT</p>' > "$W/up/items"
   python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$W/up" >/dev/null 2>&1 &
   UP_PID=$!
 fi
