@@ -56,7 +56,7 @@ jobs:
           DB_USER: ooa_support
           DB_PASSWORD: ci-only
           DB_NAME: ooa_support_test
-        run: npm test --workspace apps/support
+        run: npm test --workspace apps/support && npm test --workspace packages/portal-core
 
   sign-in-gate:
     # The owner-only sign-in (deploy/vps/gate) with a real nginx 1.24, the same as the server.
