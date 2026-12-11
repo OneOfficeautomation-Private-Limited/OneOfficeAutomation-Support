@@ -345,6 +345,54 @@ test('sign-out ends the portal session, revokes the token and sends the browser 
   assert.equal((await b.go('/me')).status, 303);
 });
 
+test('sign-out is allowed to go on to .com (form-action), and signing in again never lands on a sign-out address', async () => {
+  const res = await fetch(`${base}/signed-out`);
+  assert.match(res.headers.get('content-security-policy'), new RegExp(`form-action 'self' ${idp.issuer.replace(/[.]/g, '\\.')}(;|$)`));
+  const { done } = await signIn('sub-again', member(`again${D}`), { next: '/signout' });
+  assert.equal(done.status, 303);
+  assert.equal(done.location, '/');
+});
+
+test('private portal (SSO_PRIVATE=on): signed out gets the sign-in page; with access, the portal', async () => {
+  S.config.sso.privateSite = true;
+  try {
+    const b = browser();
+    const home = await b.go('/');
+    assert.equal(home.status, 200);
+    assert.match(home.text, /Sign in to /);
+    assert.match(home.text, /href="\/sso\/start\?next=%2F"/);
+    assert.match(home.text, /\/signup/);
+    const deep = await b.go('/me');
+    assert.equal(deep.status, 401);
+    assert.match(deep.text, /next=%2Fme/);
+    assert.equal((await b.go('/no-such-page')).status, 401);
+    assert.ok([401, 403].includes((await b.go('/x', { method: 'POST', form: { a: '1' } })).status)); // the form check or the wall
+    const robots = await fetch(`${base}/robots.txt`);
+    assert.match(await robots.text(), /Disallow: \//);
+    assert.equal((await fetch(`${base}/healthz`)).status, 200);
+    assert.equal((await b.go('/signed-out')).status, 200);
+    // the sign-in addresses stay open
+    assert.equal((await b.go('/signin')).status, 303);
+    // a person without access gets the no-access page and stays out
+    const none = await signIn('sub-wall-none', { email: `wallnone${D}`, name: 'No', ooa_portals: [] });
+    assert.equal(none.done.status, 403);
+    assert.match((await none.b.go('/')).text, /Sign in to /);
+    // with access: in, and the front page is the portal's own
+    const { b: in1 } = await signIn('sub-wall', member(`wall${D}`), { next: '/me' });
+    assert.equal((await in1.go('/me')).status, 200);
+    assert.doesNotMatch((await in1.go('/')).text, /Sign in to /);
+    // access removed on .com: out at the next check, back to the sign-in page with the reason
+    idp.people.set('sub-wall', { ...member(`wall${D}`), ooa_portals: [] });
+    await makeDue('sub-wall');
+    const after = await in1.go('/me');
+    assert.equal(after.status, 303);
+    const back = await in1.go(after.location);
+    assert.equal(back.status, 200);
+    assert.match(back.text, /Sign in to /);
+    assert.match(back.text, /access to this portal was removed/);
+  } finally { S.config.sso.privateSite = false; }
+});
+
 test('the module uses only the core: no import of another module', () => {
   const src = readFileSync(new URL('../src/modules/sso.mjs', import.meta.url), 'utf8');
   const imports = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
