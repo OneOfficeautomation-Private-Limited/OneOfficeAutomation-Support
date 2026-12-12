@@ -75,8 +75,8 @@ export const orgsModule = {
     for (const p of plans) await S.db.insert('plans', { ...p, active: 1 });
   },
   menu: () => [
-    { href: '/orgs', label: 'Organisations', perm: 'orgs.view', order: 30 },
-    { href: '/approvals', label: 'Approvals', perm: 'users.approve', order: 60 },
+    { href: '/orgs', label: 'Organisations', group: 'Customers', perm: 'orgs.view', order: 30 },
+    { href: '/approvals', label: 'Approvals', group: 'Customers', perm: 'users.approve', order: 60 },
   ],
   routes(r, S) {
     const db = S.db;

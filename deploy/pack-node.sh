@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Packs a Node portal (support, store) into a folder that runs on its own: the app, the shared brand (stylesheet, logo, fonts), the
-# shared core (packages/portal-core) and the production packages exactly as pinned in the lock file. Used by the deploy
+# shared core (packages/portal-core), the shared page frame (packages/portal-frame) and the production packages exactly as pinned in the lock file. Used by the deploy
 # workflows; nothing is downloaded on the VPS.
 # Usage: deploy/pack-node.sh <app> <out-dir>     (from the repository root, after npm ci; it reinstalls node_modules)
 set -euo pipefail
@@ -38,12 +38,16 @@ cp -r node_modules "$OUT/node_modules"
 merge "apps/$APP/node_modules"
 mkdir -p "$OUT/$CORE"
 cp -r packages/portal-core/package.json packages/portal-core/src packages/portal-core/public "$OUT/$CORE/"
+# the shared page frame (packages/portal-frame), which the core imports
+FRAME="node_modules/@ooa-portals/portal-frame"
+mkdir -p "$OUT/$FRAME"
+cp packages/portal-frame/package.json packages/portal-frame/frame.mjs packages/portal-frame/frame.css packages/portal-frame/frame.js "$OUT/$FRAME/"
 if [ -d packages/portal-core/node_modules ]; then
   # the core's own packages (for example Express 5 while the docs site keeps Express 4 at the top) stay beside it
   find packages/portal-core/node_modules -maxdepth 2 -type l -delete
   cp -r packages/portal-core/node_modules "$OUT/$CORE/node_modules"
 fi
-for f in package.json src/server.mjs node_modules "$CORE/src/app.mjs" public/brand.css public/brand/logo.svg public/brand/fonts; do
+for f in package.json src/server.mjs node_modules "$CORE/src/app.mjs" "$FRAME/frame.mjs" "$FRAME/frame.css" public/brand.css public/brand/logo.svg public/brand/fonts; do
   [ -e "$OUT/$f" ] || { echo "!! $f is missing from the release" >&2; exit 1; }
 done
 echo "Release of $APP: $(du -sh "$OUT" | cut -f1), $(ls "$OUT/node_modules" | wc -l) top-level packages"

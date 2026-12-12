@@ -15,6 +15,7 @@
     "./public/*": "./public/*"
   },
   "dependencies": {
+    "@ooa-portals/portal-frame": "0.1.0",
     "busboy": "1.6.0",
     "express": "5.3.0",
     "mysql2": "3.24.6",

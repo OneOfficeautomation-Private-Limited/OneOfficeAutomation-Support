@@ -52,7 +52,7 @@ export const adminModule = {
     { group: 'Connections and records', href: '/admin/mail', label: 'Mail texts and outbox', perm: 'mail.manage' },
     { group: 'Connections and records', href: '/admin/audit', label: 'Audit log', perm: 'audit.view' },
   ],
-  menu: (ctx) => [{ href: '/admin', label: 'Setup', perm: setupPerms(ctx), order: 90 }],
+  menu: (ctx) => [{ href: '/admin', label: 'Setup', group: 'Admin', perm: setupPerms(ctx), order: 90 }],
   routes(r, S) {
     const db = S.db;
     const has = (ctx, p) => ctx.user.access.grants.get(p)?.size;

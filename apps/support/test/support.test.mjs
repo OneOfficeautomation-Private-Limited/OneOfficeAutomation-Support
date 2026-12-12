@@ -337,10 +337,10 @@ test('help centre: public for visitors, with the plans and targets from the data
   assert.equal(home.status, 200, 'no sign-in needed');
   const h = await home.text();
   assert.match(h, /How can we help\?/);
-  assert.match(h, /class="site-header"/);
-  assert.match(h, /class="site-footer"/);
-  assert.match(h, /href="\/signin"/);
-  assert.match(h, /Browse by topic/);
+  assert.match(h, /class="of-rail"/, 'the shared frame');
+  assert.match(h, /class="of-signin" href="\/signin"/);
+  assert.doesNotMatch(h, /Browse by topic/, 'no documentation topics: no links to another portal');
+  assert.doesNotMatch(h, /href="https:\/\/(docs|downloads|store|partners|licenses)\./, 'no links to another portal');
   assert.match(h, /Plans and response times/);
   assert.match(h, /Premium/);
   assert.match(h, /1 working day/, 'Standard, high: 540 working minutes');
@@ -353,9 +353,9 @@ test('help centre: public for visitors, with the plans and targets from the data
   await S.setModule('sla', false);
   assert.doesNotMatch(await (await fetch(`${base}/help`)).text(), /Plans and response times/);
   await S.setModule('sla', true);
-  // search works without the docs site: it links to the documentation's own search
-  const s = await (await fetch(`${base}/help/search?q=schedule`)).text();
-  assert.match(s, /docs\.oneofficeautomation\.com\/search\?q=schedule/);
+  // the documentation search is off with the links to the docs site (DOCS_LINKS=on brings it back)
+  const s = await fetch(`${base}/help/search?q=schedule`, { redirect: 'manual' });
+  assert.equal(s.headers.get('location'), '/help');
   // signed in: on to the tickets; the help centre stays open at /help
   const a = await signedIn('a@a.test');
   const r = await a.go('/');
@@ -363,7 +363,7 @@ test('help centre: public for visitors, with the plans and targets from the data
   assert.equal(r.headers.get('location'), '/tickets');
   const hp = await (await a.go('/help')).text();
   assert.match(hp, /My tickets/);
-  assert.match(hp, /class="user-menu"/);
+  assert.match(hp, /class="of-user"/);
   assert.equal((await a.go('/kb?q=x')).headers.get('location'), '/help/search?q=x', 'old links keep working');
 });
 

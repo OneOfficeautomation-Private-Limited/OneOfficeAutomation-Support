@@ -118,6 +118,7 @@ EOF
 # INBOUND_ADDRESS=support@oneofficeautomation.com
 
 # DOCS_URL=https://docs.oneofficeautomation.com
+# DOCS_LINKS=on    (links to the docs site in the help centre; off by default: no portal links to another one)
 EOF
       fi
       if [ "$APP" = store ]; then cat >> "$ENVF" <<EOF

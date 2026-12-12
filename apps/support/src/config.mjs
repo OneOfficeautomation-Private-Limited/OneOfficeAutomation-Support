@@ -38,6 +38,9 @@ export function configFromEnv(env = process.env) {
     sso: ssoConfigFromEnv(env, 'support'),
     inbound: env.IMAP_HOST ? { host: env.IMAP_HOST, port: Number(env.IMAP_PORT ?? 993), user: env.IMAP_USER, password: env.IMAP_PASSWORD, address: env.INBOUND_ADDRESS ?? env.IMAP_USER, mailbox: env.IMAP_MAILBOX ?? 'INBOX' } : null,
     docsUrl: (env.DOCS_URL ?? 'https://docs.oneofficeautomation.com').replace(/\/$/, ''),
+    // links to the documentation site (help centre topics and search, article suggestions): off, because no portal
+    // links to another one (12 Dec 2026); DOCS_LINKS=on brings them back
+    docsLinks: env.DOCS_LINKS === 'on',
     allowHttpWebhooks: env.ALLOW_HTTP_WEBHOOKS === '1',
   };
 }

@@ -1,4 +1,5 @@
 // HTML with escaping by default: html`<p>${userText}</p>` escapes; raw(trusted) and nested html`` are kept.
+import { frameOn, framePage, assetVersion } from './frame.mjs';
 export class Raw { constructor(s) { this.s = String(s); } toString() { return this.s; } }
 export const raw = (s) => new Raw(s);
 
@@ -32,13 +33,11 @@ export function field(label, control, hint) {
   return html`<label class="field"><span>${label}</span>${control}${hint ? html`<small class="hint">${hint}</small>` : ''}</label>`;
 }
 
-/** The footer of every portal (the same four columns on all of them, see packages/brand/README.md). */
+/** The footer of the old frame (PORTAL_FRAME=off): links to the main site only, never to another portal. */
 const FOOTER = [
-  ['Product', [['Downloads', 'https://downloads.oneofficeautomation.com/'], ['Docs', 'https://docs.oneofficeautomation.com/'], ['Store', 'https://store.oneofficeautomation.com/']]],
-  ['Help', [['Support', 'https://support.oneofficeautomation.com/'], ['Contact', 'https://oneofficeautomation.com/contact'], ['FAQs', 'https://oneofficeautomation.com/resources/faqs']]],
+  ['Help', [['Contact', 'https://oneofficeautomation.com/contact'], ['FAQs', 'https://oneofficeautomation.com/resources/faqs']]],
   ['Company', [['About', 'https://oneofficeautomation.com/about'], ['Partners', 'https://oneofficeautomation.com/partners'], ['Trust', 'https://oneofficeautomation.com/trust']]],
-];
-const LOGO = '/static/brand/logo.svg';
+];const LOGO = '/static/brand/logo.svg';
 
 /** The menu entry for the page shown: the longest address that the path starts with ("/" only on the home page). */
 function currentHref(menu, p) {
@@ -71,6 +70,18 @@ export function page(ctx, { title, body, wide = false, hero = '' }) {
 <div class="menu"><a href="/me">My account</a>${form0(ctx, '/signout', html`<button class="link">Sign out</button>`)}</div></details>`
     : html`<a class="btn" href="/signin${next}">Sign in</a>`;
   const flash = ctx.flash ? html`<div class="flash notice ${{ error: 'bad', warn: 'warn' }[ctx.flash.kind] ?? 'ok'}" role="status">${ctx.flash.text}</div>` : '';
+  if (frameOn(ctx.S?.config)) {
+    const content = html`${hero}<main id="main" class="of-content page${wide ? ' wide' : ''}">${flash}${body}</main>`;
+    return html`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} · ${name}</title>
+<link rel="icon" href="/static/brand/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/brand.css?v=${assetVersion()}"><link rel="stylesheet" href="/static/app.css?v=${assetVersion()}"><link rel="stylesheet" href="/static/frame/frame.css?v=${assetVersion()}">${site.css ? html`<link rel="stylesheet" href="/static/${site.css}?v=${assetVersion()}">` : ''}
+<script src="/static/frame/frame.js?v=${assetVersion()}"></script>
+</head><body class="framed">
+${raw(framePage(ctx, { title, content: String(content), next }))}
+</body></html>`;
+  }
   return html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · ${name}</title>
@@ -81,7 +92,7 @@ export function page(ctx, { title, body, wide = false, hero = '' }) {
 <header class="site-header"><div class="wrap">
 <a class="logo" href="/"><img src="${LOGO}" alt="ONEOFFICEAUTOMATION" width="65" height="40"><span class="portal">${label}</span></a>
 ${nav.length ? html`<nav class="site-nav" aria-label="Main">${nav}</nav>` : ''}
-<div class="site-actions"><a class="site-link" href="https://oneofficeautomation.com/">oneofficeautomation.com</a>${account}</div>
+<div class="site-actions">${account}</div>
 </div></header>
 ${hero}
 <main id="main" class="wrap page${wide ? ' wide' : ''}">
