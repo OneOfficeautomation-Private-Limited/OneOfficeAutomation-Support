@@ -96,7 +96,7 @@ export const teamsModule = {
     }
     await db.insert('teams', { name: 'Product experts L3', level: 'L3', region_id: null, centre_id: null, product_areas: [], active: 1, sort: (sort += 10) });
   },
-  menu: () => [{ href: '/staff', label: 'Staff', group: 'Admin', perm: 'staff.view', order: 40 }],
+  menu: () => [{ href: '/staff', label: 'Staff', group: 'Admin', perm: 'staff.view', order: 40, icon: 'users' }],
   routes(r, S) {
     const db = S.db;
     const m = need('teams.manage');

@@ -1,5 +1,5 @@
 // HTML with escaping by default: html`<p>${userText}</p>` escapes; raw(trusted) and nested html`` are kept.
-import { frameOn, framePage, assetVersion } from './frame.mjs';
+import { frameOn, framePage, assetVersion, frameWords } from './frame.mjs';
 export class Raw { constructor(s) { this.s = String(s); } toString() { return this.s; } }
 export const raw = (s) => new Raw(s);
 
@@ -72,11 +72,12 @@ export function page(ctx, { title, body, wide = false, hero = '' }) {
   const flash = ctx.flash ? html`<div class="flash notice ${{ error: 'bad', warn: 'warn' }[ctx.flash.kind] ?? 'ok'}" role="status">${ctx.flash.text}</div>` : '';
   if (frameOn(ctx.S?.config)) {
     const content = html`${hero}<main id="main" class="of-content page${wide ? ' wide' : ''}">${flash}${body}</main>`;
+    const t = frameWords(ctx);
     return html`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="${t.lang}" dir="${t.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · ${name}</title>
 <link rel="icon" href="/static/brand/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
-<link rel="stylesheet" href="/static/brand.css?v=${assetVersion()}"><link rel="stylesheet" href="/static/app.css?v=${assetVersion()}"><link rel="stylesheet" href="/static/frame/frame.css?v=${assetVersion()}">${site.css ? html`<link rel="stylesheet" href="/static/${site.css}?v=${assetVersion()}">` : ''}
+<link rel="stylesheet" href="/static/brand.css?v=${assetVersion()}"><link rel="stylesheet" href="/static/app.css?v=${assetVersion()}"><link rel="stylesheet" href="/static/frame/frame.css?v=${assetVersion()}"><link rel="stylesheet" href="/static/frame/kit.css?v=${assetVersion()}">${site.css ? html`<link rel="stylesheet" href="/static/${site.css}?v=${assetVersion()}">` : ''}
 <script src="/static/frame/frame.js?v=${assetVersion()}"></script>
 </head><body class="framed">
 ${raw(framePage(ctx, { title, content: String(content), next }))}

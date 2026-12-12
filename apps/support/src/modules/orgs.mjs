@@ -56,14 +56,14 @@ export const orgsModule = {
   roles: [
     { code: 'admin', grants: { 'orgs.view': 'all', 'orgs.manage': 'all', 'plans.manage': 'all' } },
     { code: 'support_manager', grants: { 'orgs.view': 'all', 'orgs.manage': 'all', 'plans.manage': 'all' } },
-    { code: 'team_lead', name: 'Team lead', audience: 'staff', description: 'Leads a team: assigns, escalates, watches targets.', grants: { 'orgs.view': 'all' } },
-    { code: 'l1_agent', name: 'L1 agent', audience: 'staff', description: 'First line: takes new tickets, answers, collects facts, escalates.', grants: { 'orgs.view': 'all' } },
-    { code: 'l2_engineer', name: 'L2 engineer', audience: 'staff', description: 'Second line: deeper analysis, reproduces, works around.', grants: { 'orgs.view': 'all' } },
-    { code: 'l3_engineer', name: 'L3 engineer', audience: 'staff', description: 'Third line: product experts, fixes with engineering.', grants: { 'orgs.view': 'all' } },
+    { code: 'team_lead', name: 'Team lead', audience: 'staff', shared: 'staff', description: 'Leads a team: assigns, escalates, watches targets.', grants: { 'orgs.view': 'all' } },
+    { code: 'l1_agent', name: 'L1 agent', audience: 'staff', shared: 'staff', description: 'First line: takes new tickets, answers, collects facts, escalates.', grants: { 'orgs.view': 'all' } },
+    { code: 'l2_engineer', name: 'L2 engineer', audience: 'staff', shared: 'staff', description: 'Second line: deeper analysis, reproduces, works around.', grants: { 'orgs.view': 'all' } },
+    { code: 'l3_engineer', name: 'L3 engineer', audience: 'staff', shared: 'staff', description: 'Third line: product experts, fixes with engineering.', grants: { 'orgs.view': 'all' } },
     { code: 'auditor', name: 'Auditor', audience: 'staff', description: 'Reads everything, changes nothing.', grants: { 'orgs.view': 'all' } },
     { code: 'partner_admin', grants: { 'orgs.view': 'partner', 'orgs.manage': 'partner' } },
-    { code: 'partner_user', name: 'Partner user', audience: 'partner', description: 'Raises and follows tickets for the partner and its customers.', grants: { 'orgs.view': 'partner' } },
-    { code: 'customer_user', name: 'Customer user', audience: 'customer', description: 'Follows the tickets of the own company.', grants: { 'orgs.view': 'company' } },
+    { code: 'partner_user', name: 'Partner user', audience: 'partner', shared: 'member', description: 'Raises and follows tickets for the partner and its customers.', grants: { 'orgs.view': 'partner' } },
+    { code: 'customer_user', name: 'Customer user', audience: 'customer', shared: 'member', description: 'Follows the tickets of the own company.', grants: { 'orgs.view': 'company' } },
   ],
   async seed(S) {
     if (await S.db.get('SELECT id FROM plans LIMIT 1')) return;
@@ -75,8 +75,8 @@ export const orgsModule = {
     for (const p of plans) await S.db.insert('plans', { ...p, active: 1 });
   },
   menu: () => [
-    { href: '/orgs', label: 'Organisations', group: 'Customers', perm: 'orgs.view', order: 30 },
-    { href: '/approvals', label: 'Approvals', group: 'Customers', perm: 'users.approve', order: 60 },
+    { href: '/orgs', label: 'Organisations', group: 'Customers', perm: 'orgs.view', order: 30, icon: 'building' },
+    { href: '/approvals', label: 'Approvals', group: 'Customers', perm: 'users.approve', order: 60, icon: 'check2' },
   ],
   routes(r, S) {
     const db = S.db;

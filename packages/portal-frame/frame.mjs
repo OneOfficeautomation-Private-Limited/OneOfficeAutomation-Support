@@ -4,13 +4,17 @@
 // dependencies, no inline styles or scripts (the portals' Content-Security-Policy allows 'self' only). The same
 // copy of this folder sits in every portal repository; README.md says how a portal plugs it in.
 
+import { makeT, LANGUAGES } from './text.mjs';
+import { SITES, MAIN_SITE } from './sites.mjs';
+
 const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /** The legal links at the bottom of the rail (on oneofficeautomation.com, the main site, not another portal). */
 export const LEGAL = [
-  { label: 'Privacy', href: 'https://oneofficeautomation.com/privacy' },
-  { label: 'Terms', href: 'https://oneofficeautomation.com/terms' },
+  { key: 'frame.privacy', label: 'Privacy', href: 'https://oneofficeautomation.com/privacy' },
+  { key: 'frame.terms', label: 'Terms', href: 'https://oneofficeautomation.com/terms' },
 ];
+export { SITES, MAIN_SITE, LANGUAGES };
 
 /** "Asha Rao" -> "AR". */
 export function initials(name) {
@@ -23,13 +27,14 @@ export function initials(name) {
  * group is in `last` (Admin by default) go to the end.
  */
 export function treeFromMenu(menu, { home = '/', last = ['Admin'] } = {}) {
-  const top = [{ href: home, label: 'Home' }];
+  const top = [{ href: home, label: 'Home', labelKey: 'frame.home', icon: 'home' }];
   const groups = new Map();
   for (const m of menu ?? []) {
     if (!m || !m.href || m.href === home) continue;
-    if (!m.group) { top.push({ href: m.href, label: m.label }); continue; }
+    const it = { href: m.href, label: m.label, icon: m.icon };
+    if (!m.group) { top.push(it); continue; }
     if (!groups.has(m.group)) groups.set(m.group, []);
-    groups.get(m.group).push({ href: m.href, label: m.label });
+    groups.get(m.group).push(it);
   }
   const names = [...groups.keys()];
   const ordered = [...names.filter((n) => !last.includes(n)), ...last.filter((n) => groups.has(n))];
@@ -72,12 +77,52 @@ export function crumbsFor(tree, path, { portal, home = '/', title } = {}) {
 }
 
 const icon = (d) => `<svg class="of-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const ICON = {
+
+/** Icons a tree entry can name (menu entry `icon`), so the folded rail still shows something for each entry. */
+export const ICON = {
   portal: '<rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h6"></path>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"></path>',
   help: '<circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"></path>',
   out: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"></path>',
   search: '<circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>',
+  sites: '<rect x="4" y="4" width="4" height="4" rx="1"></rect><rect x="10" y="4" width="4" height="4" rx="1"></rect><rect x="16" y="4" width="4" height="4" rx="1"></rect><rect x="4" y="10" width="4" height="4" rx="1"></rect><rect x="10" y="10" width="4" height="4" rx="1"></rect><rect x="16" y="10" width="4" height="4" rx="1"></rect><rect x="4" y="16" width="4" height="4" rx="1"></rect><rect x="10" y="16" width="4" height="4" rx="1"></rect><rect x="16" y="16" width="4" height="4" rx="1"></rect>',
+  globe: '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path>',
+  fold: '<path d="M11 7l-5 5 5 5M18 7l-5 5 5 5"></path>',
+  unfold: '<path d="M13 7l5 5-5 5M6 7l5 5-5 5"></path>',
+  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path>',
+  unfull: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"></path>',
+  check: '<path d="M5 12l5 5 9-10"></path>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path>',
+  caret: '<path d="M6 9l6 6 6-6"></path>',
+  home: '<path d="M3 11l9-7 9 7v9H3z"></path>',
+  doc: '<path d="M6 3h9l4 4v14H6z"></path><path d="M14 3v5h5"></path>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"></path><path d="M4 19V5"></path>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="1"></rect><rect x="3" y="13" width="18" height="7" rx="1"></rect>',
+  terminal: '<path d="M5 7l5 5-5 5M12 17h7"></path>',
+  grid: '<rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect>',
+  code: '<path d="M8 6l-5 6 5 6M16 6l5 6-5 6"></path>',
+  alert: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16v1"></path>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path>',
+  ticket: '<path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"></path>',
+  plus: '<path d="M12 5v14M5 12h14"></path>',
+  building: '<rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"></path>',
+  users: '<circle cx="9" cy="8" r="3"></circle><path d="M3 20c0-3 3-5 6-5s6 2 6 5"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M16 14c3 0 5 2 5 5"></path>',
+  check2: '<path d="M4 12l5 5L20 6"></path>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>',
+  cog: '<circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path>',
+  box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"></path><path d="M3 7l9 4 9-4M12 11v10"></path>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle>',
+  upload: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"></path>',
+  key: '<circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9M17 6l3 3"></path>',
+  file: '<path d="M6 3h9l4 4v14H6z"></path>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 20a2 2 0 0 0 4 0"></path>',
+  handshake: '<path d="M3 12l4-4 4 3 3-3 7 6-4 4-3-2-2 2-3-2z"></path>',
+  money: '<rect x="3" y="6" width="18" height="12" rx="2"></rect><circle cx="12" cy="12" r="3"></circle>',
+  pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"></path>',
+  inbox: '<path d="M3 13l3-8h12l3 8v6H3z"></path><path d="M3 13h5l1 2h6l1-2h5"></path>',
+  list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path>',
+  dot: '<circle cx="12" cy="12" r="3"></circle>',
 };
 
 /**
@@ -85,28 +130,35 @@ const ICON = {
  *
  * f = {
  *   portal: 'Licences',                    the portal's name (rail heading, breadcrumb, "Help for …")
+ *   site: 'licenses',                      its key in SITES (ticked in More sites)
  *   home: '/',                             its home address
  *   path: '/requests',                     the page shown (marks the current entry)
  *   title: 'Requests',                     the page's title (last breadcrumb)
- *   tree: treeFromMenu(menu),              [{ href, label } | { group, items: [{ href, label }] }]
+ *   tree: treeFromMenu(menu),              [{ href, label, icon? } | { group, items: [...] }]
  *   user: { name, detail } | null,         detail = "Company · Role"; null = signed out
  *   userFrom: '/_sso/me',                  static sites: the address frame.js reads the person from (JSON name, detail)
- *   accountHref: '/me',                    My account (left out when empty)
+ *   accountHref: 'https://…/account',      My account (left out when empty)
  *   signOut: { action, csrf } | { href },  a POST form (with a CSRF token) or a link
- *   signInHref: '/signin',                 shown when signed out
+ *   signIn: [{ kind, href }],              signed out: 'register' | 'customer' | 'employee', in that order; the portal's
+ *                                          settings choose which (signInHref alone = one Sign in button, as before)
  *   helpHref: '/help',                     Help for this portal (left out when empty)
  *   search: { action, name, label, value } a search box in the strip (left out when empty)
  *   actions: '<a class="btn" …>…</a>',    trusted HTML for the strip's right side (the page's main button)
  *   logoSrc: '/static/brand/logo.svg',
+ *   rail: 'open' | 'folded' | 'hidden',    from the ooa_rail cookie, so the page draws the way the person left it
+ *   lang: 'en', langHref: (code) => url,   the language menu (?lang=<code> by default)
+ *   t: makeT(lang, portalWords),           the words (English when left out)
  *   content: '<main …>…</main>',          trusted HTML: the page itself
  * }
  */
 export function renderFrame(f) {
+  const t = f.t ?? makeT(f.lang ?? 'en');
   const portal = f.portal ?? 'Portal';
   const home = f.home ?? '/';
-  const tree = f.tree ?? [{ href: home, label: 'Home' }];
+  const tree = f.tree ?? [{ href: home, label: 'Home', labelKey: 'frame.home', icon: 'home' }];
   const cur = currentHref(tree, f.path ?? '');
-  const link = (it) => `<a class="of-item" href="${esc(it.href)}"${it.href === cur ? ' aria-current="page"' : ''}>${esc(it.label)}</a>`;
+  const lbl = (it) => (it.labelKey ? t(it.labelKey) : it.label);
+  const link = (it) => `<a class="of-item" href="${esc(it.href)}" title="${esc(lbl(it))}"${it.href === cur ? ' aria-current="page"' : ''}>${icon(ICON[it.icon] ?? ICON.dot)}<span class="of-label">${esc(lbl(it))}</span></a>`;
   const treeHtml = tree.map((it) => (it.items
     ? `<div class="of-group"><div class="of-group-title" id="of-g-${esc(slug(it.group))}">${esc(it.group)}</div><ul class="of-list" aria-labelledby="of-g-${esc(slug(it.group))}">${it.items.map((x) => `<li>${link(x)}</li>`).join('')}</ul></div>`
     : link(it))).join('');
@@ -117,30 +169,54 @@ export function renderFrame(f) {
     return `<a class="${cls}" href="${esc(so.href ?? '/signout')}">${inner}</a>`;
   };
   const u = f.user;
-  const who = u || f.userFrom
+  const signedIn = Boolean(u || f.userFrom);
+  const SIGNIN = { register: ['frame.register', 'of-btn-primary'], customer: ['frame.customerSignIn', 'of-btn-line'], employee: ['frame.employeeSignIn', 'of-btn-quiet'] };
+  const options = (f.signIn ?? (f.signInHref ? [{ kind: 'customer', href: f.signInHref }] : [])).filter((o) => SIGNIN[o.kind] && o.href);
+  const who = signedIn
     ? `<details class="of-user"${f.userFrom && !u ? ` data-me="${esc(f.userFrom)}"` : ''}>
-<summary aria-label="Your account"><span class="of-avatar" aria-hidden="true">${esc(u ? initials(u.name) : '')}</span><span class="of-who"><strong class="of-name">${esc(u ? u.name : 'Signed in')}</strong><span class="of-detail">${esc(u?.detail ?? '')}</span></span><svg class="of-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
-<div class="of-user-menu">${f.accountHref ? `<a href="${esc(f.accountHref)}">My account</a>` : ''}${signOutCtl('of-link', 'Sign out')}</div>
+<summary aria-label="${esc(t('frame.account'))}"><span class="of-avatar" aria-hidden="true">${esc(u ? initials(u.name) : '')}</span><span class="of-who"><strong class="of-name">${esc(u ? u.name : t('frame.signedIn'))}</strong><span class="of-detail">${esc(u?.detail ?? '')}</span></span>${icon(ICON.caret)}</summary>
+<div class="of-user-menu">${f.accountHref ? `<a href="${esc(f.accountHref)}">${esc(t('frame.myAccount'))}</a>` : ''}${signOutCtl('of-link', esc(t('frame.signOut')))}</div>
 </details>`
-    : `<a class="of-signin" href="${esc(f.signInHref ?? '/signin')}">Sign in</a>`;
+    : (options.length > 1
+      ? `<div class="of-welcome"><strong>${esc(t('frame.welcome', { portal }))}</strong>${options.map((o) => `<a class="of-btn ${SIGNIN[o.kind][1]}" href="${esc(o.href)}" data-kind="${esc(o.kind)}">${esc(t(SIGNIN[o.kind][0]))}</a>`).join('')}<span class="of-note">${esc(t('frame.oneAccount'))}</span></div>`
+      : `<a class="of-signin" href="${esc(options[0]?.href ?? f.signInHref ?? '/signin')}">${esc(t('frame.signIn'))}</a>`);
+
+  const sites = `<details class="of-pop of-sites"><summary class="of-icon-btn" aria-label="${esc(t('frame.moreSites'))}" title="${esc(t('frame.moreSites'))}">${icon(ICON.sites)}</summary>
+<div class="of-pop-menu" role="menu" aria-label="${esc(t('frame.moreSites'))}"><div class="of-pop-title">${esc(t('frame.moreSites'))}</div>${SITES.map((s) => (s.key === f.site
+    ? `<a role="menuitem" href="${esc(home)}" aria-current="page">${esc(t(s.labelKey))}${icon(ICON.check)}</a>`
+    : `<a role="menuitem" href="${esc(s.href)}" target="_blank" rel="noopener">${esc(t(s.labelKey))}<span class="of-sr"> (${esc(t('frame.newTab'))})</span></a>`)).join('')}
+<hr><a role="menuitem" href="${esc(MAIN_SITE.href)}" target="_blank" rel="noopener">${esc(t('frame.mainSite'))}${icon(ICON.ext)}<span class="of-sr"> (${esc(t('frame.newTab'))})</span></a></div>
+</details>`;
+
+  const lang = f.lang ?? t.lang ?? 'en';
+  const langHref = f.langHref ?? ((code) => `?lang=${encodeURIComponent(code)}`);
+  const current = LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0];
+  const language = `<details class="of-pop of-lang"><summary class="of-item" title="${esc(t('frame.language'))}">${icon(ICON.globe)}<span class="of-label">${esc(current.label)}</span></summary>
+<div class="of-pop-menu of-pop-up" role="menu" aria-label="${esc(t('frame.language'))}"><div class="of-pop-title">${esc(t('frame.language'))}</div>${LANGUAGES.map((l) => `<a role="menuitemradio" aria-checked="${l.code === lang}" href="${esc(langHref(l.code))}" lang="${esc(l.code)}" data-lang="${esc(l.code)}">${esc(l.label)}${l.code === lang ? icon(ICON.check) : ''}</a>`).join('')}<p class="of-pop-note">${esc(t('frame.languageNote'))}</p></div>
+</details>`;
 
   const strip = `<div class="of-strip">
-<nav class="of-crumbs" aria-label="Breadcrumb"><ol>${crumbsFor(tree, f.path ?? '', { portal, home, title: f.title }).map((c) => `<li>${c.href ? `<a href="${esc(c.href)}">${esc(c.label)}</a>` : `<span aria-current="page">${esc(c.label)}</span>`}</li>`).join('')}</ol></nav>
-${f.search ? `<form class="of-search" role="search" method="get" action="${esc(f.search.action)}"><label class="of-sr" for="of-q">${esc(f.search.label ?? `Search ${portal}`)}</label>${icon(ICON.search)}<input id="of-q" type="search" name="${esc(f.search.name ?? 'q')}" value="${esc(f.search.value ?? '')}" placeholder="${esc(f.search.label ?? `Search ${portal}`)}"></form>` : ''}
+<button type="button" class="of-show-menu" data-rail-set="open">${icon(ICON.unfold)}<span>${esc(t('frame.showMenu'))}</span></button>
+<nav class="of-crumbs" aria-label="${esc(t('frame.breadcrumb'))}"><ol>${crumbsFor(tree, f.path ?? '', { portal, home, title: f.title }).map((c) => `<li>${c.href ? `<a href="${esc(c.href)}">${esc(c.label === 'Home' ? t('frame.home') : c.label)}</a>` : `<span aria-current="page">${esc(c.label)}</span>`}</li>`).join('')}</ol></nav>
+${f.search ? `<form class="of-search" role="search" method="get" action="${esc(f.search.action)}"><label class="of-sr" for="of-q">${esc(f.search.label ?? t('frame.search', { portal }))}</label>${icon(ICON.search)}<input id="of-q" type="search" name="${esc(f.search.name ?? 'q')}" value="${esc(f.search.value ?? '')}" placeholder="${esc(f.search.label ?? t('frame.search', { portal }))}"></form>` : ''}
 ${f.actions ? `<div class="of-actions">${f.actions}</div>` : ''}
+<button type="button" class="of-icon-btn of-full" data-rail-toggle="hidden" aria-pressed="${f.rail === 'hidden'}" aria-label="${esc(t('frame.fullScreen'))}" title="${esc(t('frame.fullScreen'))}">${icon(ICON.full)}</button>
 </div>`;
 
-  return `<a class="of-skip" href="#main">Skip to content</a>
-<div class="ooa-frame">
+  const rail = ['open', 'folded', 'hidden'].includes(f.rail) ? f.rail : 'open';
+  return `<a class="of-skip" href="#main">${esc(t('frame.skip'))}</a>
+<div class="ooa-frame" data-rail="${rail}">
 <aside class="of-rail" aria-label="${esc(portal)}">
-<div class="of-top">${who}<button type="button" class="of-menu-btn" aria-controls="of-nav" aria-expanded="false" aria-label="Menu">${icon(ICON.menu)}</button></div>
-<a class="of-portal" href="${esc(home)}">${icon(ICON.portal)}<span>${esc(portal)}</span></a>
+<div class="of-top">${who}<button type="button" class="of-menu-btn" aria-controls="of-nav" aria-expanded="false" aria-label="${esc(t('frame.menu'))}">${icon(ICON.menu)}</button></div>
+<div class="of-portal-row"><a class="of-portal" href="${esc(home)}" title="${esc(portal)}">${icon(ICON.portal)}<span class="of-label">${esc(portal)}</span></a>${sites}</div>
 <div class="of-nav" id="of-nav">
 <nav class="of-tree" aria-label="${esc(portal)}">${treeHtml}</nav>
 <div class="of-foot">
-${f.helpHref ? `<a class="of-item" href="${esc(f.helpHref)}">${icon(ICON.help)}<span>Help for ${esc(portal)}</span></a>` : ''}
-${u || f.userFrom ? signOutCtl('of-item', `${icon(ICON.out)}<span>Sign out</span>`) : ''}
-<div class="of-legal">${f.logoSrc ? `<img class="of-logo" src="${esc(f.logoSrc)}" alt="ONEOFFICEAUTOMATION" width="49" height="30">` : ''}${(f.legal ?? LEGAL).map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</div>
+${f.helpHref ? `<a class="of-item" href="${esc(f.helpHref)}" title="${esc(t('frame.helpFor', { portal }))}">${icon(ICON.help)}<span class="of-label">${esc(t('frame.helpFor', { portal }))}</span></a>` : ''}
+${language}
+${signedIn ? signOutCtl('of-item', `${icon(ICON.out)}<span class="of-label">${esc(t('frame.signOut'))}</span>`) : ''}
+<button type="button" class="of-item of-fold" data-rail-toggle="folded" aria-pressed="${rail === 'folded'}" title="${esc(t('frame.fold'))}" data-label-on="${esc(t('frame.unfold'))}" data-label-off="${esc(t('frame.fold'))}">${icon(ICON.fold)}<span class="of-label">${esc(rail === 'folded' ? t('frame.unfold') : t('frame.fold'))}</span></button>
+<div class="of-legal">${f.logoSrc ? `<img class="of-logo" src="${esc(f.logoSrc)}" alt="ONEOFFICEAUTOMATION" width="49" height="30">` : ''}${(f.legal ?? LEGAL).map((l) => `<a href="${esc(l.href)}">${esc(l.key ? t(l.key) : l.label)}</a>`).join('')}</div>
 </div>
 </div>
 </aside>
@@ -149,6 +225,12 @@ ${strip}
 ${f.content ?? ''}
 </div>
 </div>`;
+}
+
+/** The ooa_rail cookie's value from a Cookie header ('open' when not set). */
+export function railFromCookie(cookie) {
+  const v = /(?:^|;\s*)ooa_rail=(open|folded|hidden)/.exec(cookie ?? '')?.[1];
+  return v ?? 'open';
 }
 
 const slug = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'g';

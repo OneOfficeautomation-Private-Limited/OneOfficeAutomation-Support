@@ -1,8 +1,8 @@
 {
   "name": "@ooa-portals/portal-frame",
   "private": true,
-  "version": "0.1.0",
-  "description": "The page frame every portal shares: navy side rail with the person at the top left, one tree, no links to other portals",
+  "version": "0.2.0",
+  "description": "The page frame and page kit every portal shares: navy side rail (More sites, fold, full screen, language, sign-in choices), list pages, text files",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -13,6 +13,12 @@
   "exports": {
     "./frame.mjs": "./frame.mjs",
     "./frame.css": "./frame.css",
-    "./frame.js": "./frame.js"
+    "./frame.js": "./frame.js",
+    "./kit.mjs": "./kit.mjs",
+    "./kit.css": "./kit.css",
+    "./text.mjs": "./text.mjs",
+    "./sites.mjs": "./sites.mjs",
+    "./text/en.json": "./text/en.json",
+    "./roles.mjs": "./roles.mjs"
   }
 }

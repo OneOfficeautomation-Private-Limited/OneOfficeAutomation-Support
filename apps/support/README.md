@@ -70,6 +70,11 @@ From the environment (on the server: `/srv/portals/support/shared/support.env`, 
 | `GOOGLE_CLIENT_ID` / `_SECRET`, `GITHUB_CLIENT_ID` / `_SECRET` | Sign-in with Google or GitHub (callback: `<base>/oauth/google/callback`, `<base>/oauth/github/callback`) |
 | `DOCS_URL` | The docs site, for suggestions (default `https://docs.oneofficeautomation.com`) |
 | `ALLOW_HTTP_WEBHOOKS=1` | Lets webhooks use `http://` (tests only) |
+| `SSO=on` and the `SSO_*` values | Single sign-on with oneofficeautomation.com (see `packages/portal-core/docs/SSO.md`). Signed out, the portal offers Register, Customer or partner sign in, and Employee sign in |
+| `SSO_OPEN=on` | Anyone with a oneofficeautomation.com account may open this portal without approval (Support is open: set it on) |
+| `SSO_STAFF_ONLY_ADMIN` | `on`: the staff screens (`/admin…`) open only after an employee sign-in (two steps, account marked staff). Keep it `off` until .com marks staff accounts |
+| `PERMISSIONS_FROM_COM` | `on`: every 15 minutes the permission table goes to .com and comes back from its Admin screen. Keep it `off` until .com has the endpoint |
+| `PORTAL_FRAME=off` | Brings back the old header and footer instead of the shared frame |
 
 Everything else (targets, hours, holidays, teams, lists, roles, mail texts, which parts are on) is changed in the portal
 under **Setup** and kept in the database.

@@ -39,7 +39,7 @@ export const reportsModule = {
     { code: 'admin', grants: { 'reports.view': 'all' } }, { code: 'support_manager', grants: { 'reports.view': 'all' } }, { code: 'auditor', grants: { 'reports.view': 'all' } },
     { code: 'team_lead', grants: { 'reports.view': 'region' } }, { code: 'partner_admin', grants: { 'reports.view': 'partner' } },
   ],
-  menu: () => [{ href: '/reports', label: 'Reports', group: 'Insight', perm: 'reports.view', order: 50 }],
+  menu: () => [{ href: '/reports', label: 'Reports', group: 'Insight', perm: 'reports.view', order: 50, icon: 'chart' }],
   routes(r, S) {
     const db = S.db;
     r.get('/reports', need('reports.view'), async (req, res) => {

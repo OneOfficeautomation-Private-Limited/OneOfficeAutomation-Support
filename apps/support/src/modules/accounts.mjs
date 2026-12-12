@@ -36,10 +36,10 @@ export const accountsModule = createAccountsModule({
   ],
   extraRoles: [
     {
-      code: 'support_manager', name: 'Support manager', audience: 'staff', description: 'Runs the support team: queues, targets, reports, approvals.',
+      code: 'support_manager', name: 'Support manager', audience: 'staff', shared: 'staff', description: 'Runs the support team: queues, targets, reports, approvals.',
       grants: { 'users.approve': 'all', 'users.manage': 'all', 'admin.lists': 'all', 'audit.view': 'all', 'mail.manage': 'all' },
     },
-    { code: 'partner_admin', name: 'Partner administrator', audience: 'partner', description: 'Manages the people of the partner and of its customers.', grants: { 'users.manage': 'partner' } },
+    { code: 'partner_admin', name: 'Partner administrator', audience: 'partner', shared: 'partner_admin', description: 'Manages the people of the partner and of its customers.', grants: { 'users.manage': 'partner' } },
     { code: 'auditor', grants: { 'audit.view': 'all' } },
   ],
 });
