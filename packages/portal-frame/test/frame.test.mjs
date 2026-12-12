@@ -114,10 +114,18 @@ test('sign-in page: the buttons only once (in the page), the rail only welcomes;
   assert.equal([...signInButtons(choices).matchAll(/<svg/g)].length, 3);
 });
 
-test('a fold button beside the portal name, and full screen at the right of the strip', () => {
+test('the rail edge has a fold button; full screen is a labelled button at the strip right; Privacy and Terms in the footer', () => {
   const h = renderFrame({ portal: 'Store', user: { name: 'A' }, rail: 'folded' });
-  assert.match(h, /class="of-icon-btn of-collapse" data-rail-toggle="folded" aria-pressed="true"/);
-  assert.match(h, /<button type="button" class="of-icon-btn of-full"[^]*<\/div>\s*$/m);
+  assert.match(h, /class="of-edge" data-rail-toggle="folded" aria-pressed="true" aria-label="Open menu"/);
+  assert.match(h, /<button type="button" class="of-full"[^>]*><svg[^]*?<span class="of-full-label">Full screen<\/span><\/button>\s*<\/div>/);
+  assert.match(h, /<footer class="of-footer">[^]*>Privacy<[^]*>Terms<[^]*oneofficeautomation\.com/);
+  assert.doesNotMatch(h.slice(0, h.indexOf('<div class="of-main">')), /Privacy/, 'not in the rail');
+});
+
+test('sign-in buttons: customer blue, employee navy, register white with a line, each with its own icon', () => {
+  const b = signInButtons([{ kind: 'customer', href: '/c' }, { kind: 'employee', href: '/e' }, { kind: 'register', href: '/r' }]);
+  assert.deepEqual([...b.matchAll(/class="of-btn (of-btn-\w+)" href="[^"]+" data-kind="(\w+)"/g)].map((m) => `${m[2]}:${m[1]}`),
+    ['customer:of-btn-primary', 'employee:of-btn-navy', 'register:of-btn-line']);
 });
 
 test('language menu: English, ticked, with ?lang= links', () => {

@@ -38,7 +38,11 @@
         else if (text) { fold.setAttribute('aria-label', text); fold.setAttribute('title', text); }
       });
       var full = document.querySelector('.of-full');
-      if (full) full.setAttribute('aria-pressed', state === 'hidden' ? 'true' : 'false');
+      if (full) {
+        full.setAttribute('aria-pressed', state === 'hidden' ? 'true' : 'false');
+        var fl = full.querySelector('.of-full-label');
+        if (fl) fl.textContent = full.getAttribute(state === 'hidden' ? 'data-label-on' : 'data-label-off');
+      }
     }
     function setRail(state) {
       if (!frame) return;

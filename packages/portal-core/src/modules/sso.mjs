@@ -263,9 +263,9 @@ export function createSsoModule(o = {}) {
         const p = S.config.site?.pitch ?? {};
         const back = `/sso/start?next=${encodeURIComponent(next)}`;
         const choices = [
-          { kind: 'register', href: `${cfg.issuer}/signup?continue=${encodeURIComponent(`${base}/signin?next=${encodeURIComponent(next)}`)}&portal=${cfg.portal}` },
           { kind: 'customer', href: back },
           { kind: 'employee', href: `${back}&as=staff` },
+          { kind: 'register', href: `${cfg.issuer}/signup?continue=${encodeURIComponent(`${base}/signin?next=${encodeURIComponent(next)}`)}&portal=${cfg.portal}` },
         ];
         ctx.signInOnPage = true; // the buttons are in the card; the rail only welcomes
         return render(ctx, {
@@ -273,9 +273,9 @@ export function createSsoModule(o = {}) {
           body: html`<div class="auth"><section class="card auth-card"><h1>Sign in to ${label}</h1>
 ${note ? html`<p class="notice">${note}</p>` : ''}<p>Use your oneofficeautomation.com account. One account works on every OneOfficeAutomation site.</p>
 <div class="auth-choices">${signInButtonsFor(ctx, choices)}</div>
-${cfg.portalOpen ? '' : html`<p class="muted">New here? Register, then ask for access to ${label}.</p>`}</section>
-<aside class="auth-aside">${p.title ? html`<h2>${p.title}</h2>` : ''}${p.text ? html`<p class="lead">${p.text}</p>` : ''}${p.points?.length ? html`<ul>${p.points.map((x) => html`<li>${x}</li>`)}</ul>` : ''}
-${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
+<p class="muted">Employee sign-in needs a staff account and two-step sign-in.${cfg.portalOpen ? '' : ` After registering, ask for access to ${label}.`}</p></section>
+${p.title || p.text ? html`<section class="auth-about"><span class="eyebrow">About ${label}</span>${p.title ? html`<h2>${p.title}</h2>` : ''}${p.text ? html`<p class="lead">${p.text}</p>` : ''}${p.points?.length ? html`<ul class="auth-points">${p.points.map((x) => html`<li>${x}</li>`)}</ul>` : ''}
+${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</section>` : ''}</div>`,
         });
       };
 
