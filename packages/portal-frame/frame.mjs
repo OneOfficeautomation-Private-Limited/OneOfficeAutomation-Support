@@ -9,7 +9,7 @@ import { SITES, MAIN_SITE } from './sites.mjs';
 
 const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-/** The legal links at the bottom of the rail (on oneofficeautomation.com, the main site, not another portal). */
+/** The legal links in the page footer (on oneofficeautomation.com, the main site, not another portal). */
 export const LEGAL = [
   { key: 'frame.privacy', label: 'Privacy', href: 'https://oneofficeautomation.com/privacy' },
   { key: 'frame.terms', label: 'Terms', href: 'https://oneofficeautomation.com/terms' },
@@ -126,6 +126,7 @@ export const ICON = {
   user: '<circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path>',
   userPlus: '<circle cx="10" cy="8" r="4"></circle><path d="M3 21c0-4 3-6 7-6 1.5 0 2.9.3 4 .8M19 14v6M16 17h6"></path>',
   signin: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"></path>',
+  chevL: '<path d="M15 6l-6 6 6 6"></path>',
   badge: '<rect x="4" y="3" width="16" height="18" rx="2"></rect><circle cx="12" cy="10" r="3"></circle><path d="M8 17c1-2 2.5-3 4-3s3 1 4 3M10 3v2h4V3"></path>',
 };
 
@@ -207,14 +208,14 @@ export function renderFrame(f) {
 <nav class="of-crumbs" aria-label="${esc(t('frame.breadcrumb'))}"><ol>${crumbsFor(tree, f.path ?? '', { portal, home, title: f.title }).map((c) => `<li>${c.href ? `<a href="${esc(c.href)}">${esc(c.label === 'Home' ? t('frame.home') : c.label)}</a>` : `<span aria-current="page">${esc(c.label)}</span>`}</li>`).join('')}</ol></nav>
 ${f.search ? `<form class="of-search" role="search" method="get" action="${esc(f.search.action)}"><label class="of-sr" for="of-q">${esc(f.search.label ?? t('frame.search', { portal }))}</label>${icon(ICON.search)}<input id="of-q" type="search" name="${esc(f.search.name ?? 'q')}" value="${esc(f.search.value ?? '')}" placeholder="${esc(f.search.label ?? t('frame.search', { portal }))}"></form>` : ''}
 ${f.actions ? `<div class="of-actions">${f.actions}</div>` : ''}
-<button type="button" class="of-icon-btn of-full" data-rail-toggle="hidden" aria-pressed="${f.rail === 'hidden'}" aria-label="${esc(t('frame.fullScreen'))}" title="${esc(t('frame.fullScreen'))}">${icon(ICON.full)}</button>
+<button type="button" class="of-full" data-rail-toggle="hidden" aria-pressed="${f.rail === 'hidden'}" data-label-on="${esc(t('frame.leaveFullScreen'))}" data-label-off="${esc(t('frame.fullScreen'))}">${icon(ICON.full)}<span class="of-full-label">${esc(t(f.rail === 'hidden' ? 'frame.leaveFullScreen' : 'frame.fullScreen'))}</span></button>
 </div>`;
 
   return `<a class="of-skip" href="#main">${esc(t('frame.skip'))}</a>
 <div class="ooa-frame" data-rail="${rail}">
 <aside class="of-rail" aria-label="${esc(portal)}">
 <div class="of-top">${who}<button type="button" class="of-menu-btn" aria-controls="of-nav" aria-expanded="false" aria-label="${esc(t('frame.menu'))}">${icon(ICON.menu)}</button></div>
-<div class="of-portal-row"><a class="of-portal" href="${esc(home)}" title="${esc(portal)}">${icon(ICON.portal)}<span class="of-label">${esc(portal)}</span></a>${sites}<button type="button" class="of-icon-btn of-collapse" data-rail-toggle="folded" aria-pressed="${rail === 'folded'}" aria-label="${esc(t('frame.fold'))}" title="${esc(t('frame.fold'))}" data-label-on="${esc(t('frame.unfold'))}" data-label-off="${esc(t('frame.fold'))}">${icon(ICON.fold)}</button></div>
+<div class="of-portal-row"><a class="of-portal" href="${esc(home)}" title="${esc(portal)}">${icon(ICON.portal)}<span class="of-label">${esc(portal)}</span></a>${sites}</div>
 <div class="of-nav" id="of-nav">
 <nav class="of-tree" aria-label="${esc(portal)}">${treeHtml}</nav>
 <div class="of-foot">
@@ -222,22 +223,30 @@ ${f.helpHref ? `<a class="of-item" href="${esc(f.helpHref)}" title="${esc(t('fra
 ${language}
 ${signedIn ? signOutCtl('of-item', `${icon(ICON.out)}<span class="of-label">${esc(t('frame.signOut'))}</span>`) : ''}
 <button type="button" class="of-item of-fold" data-rail-toggle="folded" aria-pressed="${rail === 'folded'}" title="${esc(t('frame.fold'))}" data-label-on="${esc(t('frame.unfold'))}" data-label-off="${esc(t('frame.fold'))}">${icon(ICON.fold)}<span class="of-label">${esc(rail === 'folded' ? t('frame.unfold') : t('frame.fold'))}</span></button>
-<div class="of-legal">${f.logoSrc ? `<img class="of-logo" src="${esc(f.logoSrc)}" alt="ONEOFFICEAUTOMATION" width="49" height="30">` : ''}${(f.legal ?? LEGAL).map((l) => `<a href="${esc(l.href)}">${esc(l.key ? t(l.key) : l.label)}</a>`).join('')}</div>
 </div>
 </div>
+<button type="button" class="of-edge" data-rail-toggle="folded" aria-pressed="${rail === 'folded'}" aria-label="${esc(t(rail === 'folded' ? 'frame.unfold' : 'frame.fold'))}" title="${esc(t(rail === 'folded' ? 'frame.unfold' : 'frame.fold'))}" data-label-on="${esc(t('frame.unfold'))}" data-label-off="${esc(t('frame.fold'))}">${icon(ICON.chevL)}</button>
 </aside>
 <div class="of-main">
 ${strip}
 ${f.content ?? ''}
+${renderFooter({ t, logoSrc: f.logoSrc, legal: f.legal })}
 </div>
 </div>`;
 }
 
+// customer: brand blue; employee: brand navy; register: white with a blue line (each with its own icon)
 const SIGNIN = {
-  register: ['frame.register', 'of-btn-primary', 'userPlus'],
-  customer: ['frame.customerSignIn', 'of-btn-line', 'signin'],
-  employee: ['frame.employeeSignIn', 'of-btn-quiet', 'badge'],
+  register: ['frame.register', 'of-btn-line', 'userPlus'],
+  customer: ['frame.customerSignIn', 'of-btn-primary', 'building'],
+  employee: ['frame.employeeSignIn', 'of-btn-navy', 'shield'],
 };
+
+/** The page footer: the brand and year on the left; Privacy, Terms and oneofficeautomation.com (new tab) on the right. */
+export function renderFooter({ t = makeT('en'), logoSrc = '', legal = LEGAL, year = new Date().getFullYear() } = {}) {
+  return `<footer class="of-footer"><span class="of-footer-brand">${logoSrc ? `<img class="of-logo" src="${esc(logoSrc)}" alt="" width="40" height="24">` : ''}<span class="of-wordmark">ONEOFFICEAUTOMATION</span><span>© ${esc(year)}</span></span>
+<nav class="of-footer-links" aria-label="${esc(t('frame.legal'))}">${(legal ?? LEGAL).map((l) => `<a href="${esc(l.href)}">${esc(l.key ? t(l.key) : l.label)}</a>`).join('')}<a href="${esc(MAIN_SITE.href)}" target="_blank" rel="noopener">${esc(t('frame.mainSite'))}${icon(ICON.ext)}<span class="of-sr"> (${esc(t('frame.newTab'))})</span></a></nav></footer>`;
+}
 /** The sign-in buttons (Register / Customer or partner sign in / Employee sign in), each with its icon. The rail uses
  *  them, and a sign-in page shows them in its card (with signInOnPage, so they are not shown twice). cls: the class
  *  every button gets; the kind adds of-btn-primary | of-btn-line | of-btn-quiet. */
