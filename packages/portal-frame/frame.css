@@ -1,12 +1,14 @@
 /* The shared portal frame (frame.mjs). Its own colours, so it reads the same on every portal whatever else the portal
    loads. Contrast, measured: rail text #C9D3F2 on #1F2A5C 9.1:1; white on #1F2A5C 13.6:1; group titles #8FB8FF on
    #1F2A5C 6.8:1; the current entry, white on #1F74C9, 4.8:1; strip text #353e4c on white 10.8:1. */
-.ooa-frame {
+/* the colours on every part of the frame, so a site that places the rail and the strip itself (docs) gets them too */
+.ooa-frame, .of-rail, .of-strip {
   --of-rail: #1F2A5C; --of-rail-2: #2A376F; --of-rail-line: #3A4A8C; --of-rail-text: #C9D3F2; --of-rail-head: #8FB8FF;
   --of-blue: #1F74C9; --of-ink: #17202b; --of-ink-2: #353e4c; --of-line: #DFE4F3; --of-edge: #7d8797;
   --of-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --of-display: "Poppins", var(--of-font);
-  display: flex; align-items: stretch; min-height: 100vh; font-family: var(--of-font);
+  font-family: var(--of-font);
 }
+.ooa-frame { display: flex; align-items: stretch; min-height: 100vh; }
 .of-skip { position: absolute; left: -9999px; top: 8px; background: #fff; color: var(--of-ink, #17202b); padding: 8px 12px; z-index: 200; }
 .of-skip:focus { left: 8px; }
 .of-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
