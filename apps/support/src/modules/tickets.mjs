@@ -3,13 +3,15 @@
 // Other modules add to the ticket page through module hooks: ticketPanel(ctx, t), ticketActions(ctx, t), newTicketPanel(ctx, draft),
 // ticketListInfo(S, ids) -> Map(id -> html).
 import path from 'node:path';
-import { html, field, select, textBlock, raw } from '@ooa-portals/portal-core/html.mjs';
+import { html, field, select, textBlock, raw, esc } from '@ooa-portals/portal-core/html.mjs';
 import { render, need, str, int, checked, forbidden, notFound } from '@ooa-portals/portal-core/app.mjs';
 import { now, table as tbl } from '@ooa-portals/portal-core/db.mjs';
 import { can, has, scopeWhere } from '@ooa-portals/portal-core/rbac.mjs';
 import { nextCounter } from '@ooa-portals/portal-core/kernel.mjs';
 import { parseMultipart, storeFiles, dropTemp, sendFile, showSize } from '@ooa-portals/portal-core/files.mjs';
-import { form, input, button, table, when, badge, pager, pageOf, textarea, checkbox, heroSlim } from '@ooa-portals/portal-core/ui.mjs';
+import { form, input, button, when, badge, textarea, checkbox, heroSlim } from '@ooa-portals/portal-core/ui.mjs';
+import { listState, hrefWith, renderListPage } from '@ooa-portals/portal-frame/kit.mjs';
+import { frameWords } from '@ooa-portals/portal-core/frame.mjs';
 import { regionForCountry, mainCentre } from './geo.mjs';
 import { planFor } from './orgs.mjs';
 
@@ -178,6 +180,8 @@ async function labels(S) {
 const initials = (name) => String(name ?? '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase() || '?';
 const prioBadge = (p, L) => badge(L.priority.get(p) ?? p, `p-${p}`);
 const statusBadge = (t, L) => badge(L.status.get(t.status) ?? t.status, `s-${t.status_cat}`);
+/** The page kit's search form keeps only rows-per-page; a list with its own fixed choice (the queue) adds it here. */
+export const keepInForm = (pageHtml, name, value) => pageHtml.replace(/(<form class="ok-filters"[^>]*>)/, (m) => `${m}<input type="hidden" name="${esc(name)}" value="${esc(value)}">`);
 const opts = (items) => items.map((x) => ({ value: x.code, label: x.label }));
 
 function hookHtml(S, name, ...args) {
@@ -307,8 +311,8 @@ export const ticketsModule = {
     { key: 'ticket.waiting_reminder', label: 'Reminder: waiting on you', subject: '[#{{number}}] We are waiting for your answer: {{subject}}', body: 'Hello {{name}},\n\nTicket {{number}} waits for your answer since {{days}} days. Reply on {{link}}\nWithout an answer the ticket is resolved in {{left}} days.\n' },
   ],
   menu: (ctx) => [
-    { href: '/tickets', label: 'Tickets', group: 'Tickets', perm: 'tickets.view', order: 10 },
-    { href: '/tickets/new', label: 'New ticket', group: 'Tickets', perm: 'tickets.create', order: 11 },
+    { href: '/tickets', label: 'Tickets', group: 'Tickets', perm: 'tickets.view', order: 10, icon: 'ticket' },
+    { href: '/tickets/new', label: 'New ticket', group: 'Tickets', perm: 'tickets.create', order: 11, icon: 'plus' },
   ],
   jobs: [{
     name: 'housekeeping', every: 15 * 60000,
@@ -341,7 +345,7 @@ export const ticketsModule = {
   routes(r, S) {
     const db = S.db;
 
-    // ---- list ----
+    // ---- list (page kit, look A: queues and states on the left, search, filters, sort, numbered table, paging in SQL) ----
     // "/" is the help centre's (help.mjs): visitors see it, signed-in people go on to /tickets
     r.get('/tickets', need('tickets.view'), async (req, res) => {
       const ctx = req.ctx;
@@ -349,60 +353,103 @@ export const ticketsModule = {
       const staff = isStaff(u);
       const L = await labels(S);
       const q = ctx.query;
-      const view = str(q.view, 20) || (staff ? 'mine' : 'open');
-      const sc = scopeWhere(u, 'tickets.view', 't');
-      const where = [sc.sql];
-      const p = [...sc.params];
+      const query = new URLSearchParams(Object.entries(req.query ?? {}).map(([k, v]) => [k, String([].concat(v)[0] ?? '')]));
       const views = staff
         ? { mine: 'Assigned to me', team: 'My teams', unassigned: 'Not assigned', open: 'All open', waiting: 'Waiting on partner', watching: 'I follow', closed: 'Resolved and closed', all: 'All' }
         : { open: 'Open', waiting: 'Waiting on us', mine: 'Raised by me', closed: 'Resolved and closed', all: 'All' };
+      const view = views[str(q.view, 20)] ? str(q.view, 20) : (staff ? 'mine' : 'open');
+      const sc = scopeWhere(u, 'tickets.view', 't');
       const openCats = "t.status_cat IN ('new', 'open', 'waiting')";
-      if (view === 'mine') { where.push(staff ? `t.assignee_id = ? AND ${openCats}` : 't.requester_id = ?'); p.push(u.id); }
-      if (view === 'team') { const tm = u.access.teams; where.push(tm.length ? `t.team_id IN (${tm.map(() => '?').join(', ')}) AND ${openCats}` : '1 = 0'); p.push(...tm); }
-      if (view === 'unassigned') where.push(`t.assignee_id IS NULL AND ${openCats}`);
-      if (view === 'open') where.push(openCats);
-      if (view === 'waiting') where.push("t.status_cat = 'waiting'");
-      if (view === 'closed') where.push("t.status_cat IN ('resolved', 'closed')");
-      if (view === 'watching') { where.push('t.id IN (SELECT ticket_id FROM ticket_watchers WHERE user_id = ?)'); p.push(u.id); }
-      const text = str(q.q, 100);
-      if (text) {
-        if (NUMBER_RE.test(text.toUpperCase())) { where.push('t.number = ?'); p.push(text.toUpperCase()); } else { where.push('(t.subject LIKE ? OR t.number LIKE ?)'); p.push(`%${text}%`, `%${text}%`); }
-      }
-      for (const [k, col] of [['priority', 'priority'], ['status', 'status'], ['area', 'product_area'], ['level', 'level']]) if (q[k]) { where.push(`t.${col} = ?`); p.push(str(q[k], 60)); }
-      for (const [k, col] of [['org', 'org_id'], ['team', 'team_id'], ['region', 'region_id'], ['assignee', 'assignee_id']]) if (int(q[k])) { where.push(`t.${col} = ?`); p.push(int(q[k])); }
-      const sort = { updated: 't.updated_at DESC', created: 't.created_at DESC', priority: "CASE t.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END, t.updated_at DESC" }[q.sort] ?? 't.updated_at DESC';
-      const page = pageOf(ctx);
-      const rows = await db.all(`SELECT t.*, o.name AS org, a.name AS assignee, tm.name AS team FROM tickets t JOIN organisations o ON o.id = t.org_id
-        LEFT JOIN users a ON a.id = t.assignee_id LEFT JOIN teams tm ON tm.id = t.team_id WHERE ${where.join(' AND ')} ORDER BY ${sort} LIMIT 51 OFFSET ?`, [...p, (page - 1) * 50]);
-      const shown = rows.slice(0, 50);
-      const extra = new Map();
-      for (const m of S.modules) if (S.enabled.has(m.id) && m.ticketListInfo) for (const [k, v] of await m.ticketListInfo(S, shown.map((t) => t.id), ctx)) extra.set(k, [...(extra.get(k) ?? []), v]);
-      const link = (v) => { const x = new URLSearchParams({ view: v }); return `/tickets?${x}`; };
+      const viewWhere = (v) => ({
+        mine: [staff ? `t.assignee_id = ? AND ${openCats}` : 't.requester_id = ?', [u.id]],
+        team: u.access.teams.length ? [`t.team_id IN (${u.access.teams.map(() => '?').join(', ')}) AND ${openCats}`, [...u.access.teams]] : ['1 = 0', []],
+        unassigned: [`t.assignee_id IS NULL AND ${openCats}`, []],
+        open: [openCats, []],
+        waiting: ["t.status_cat = 'waiting'", []],
+        closed: ["t.status_cat IN ('resolved', 'closed')", []],
+        watching: ['t.id IN (SELECT ticket_id FROM ticket_watchers WHERE user_id = ?)', [u.id]],
+      })[v] ?? ['1 = 1', []];
+
+      // the filters: only values the person may use (companies: those of the tickets they may see, when there are several)
       const teams = staff ? await db.all('SELECT id, name FROM teams WHERE active = 1 ORDER BY sort') : [];
-      render(ctx, {
-        title: 'Tickets', wide: true,
-        hero: heroSlim({
-          crumbs: [['/help', 'Help centre'], 'Tickets'], title: 'Tickets',
-          lead: staff ? 'Your queues: what is assigned to you, your teams and what nobody has yet.' : 'The tickets of your organisation and of the customers you look after.',
-          actions: has(u, 'tickets.create') ? html`<a class="btn on-navy" href="/tickets/new">New ticket</a>` : '',
-        }),
-        body: html`<nav class="tabs" aria-label="Views">${Object.entries(views).map(([k, v]) => html`<a href="${link(k)}"${raw(k === view ? ' aria-current="page"' : '')}>${v}</a>`)}</nav>
-<form class="filters" method="get" action="/tickets" role="search" aria-label="Filter tickets"><input type="hidden" name="view" value="${view}">
-<label class="sr-only" for="q">Number or words of the subject</label>${input('q', text, { placeholder: 'Number or words of the subject' })}
-${select('priority', [...L.priority].map(([value, label]) => ({ value, label })), q.priority, { empty: 'Any priority' })}
-${select('status', [...L.status].map(([value, label]) => ({ value, label })), q.status, { empty: 'Any state' })}
-${select('area', [...L.area].map(([value, label]) => ({ value, label })), q.area, { empty: 'Any product area' })}
-${staff ? select('team', teams.map((x) => ({ value: x.id, label: x.name })), q.team, { empty: 'Any team' }) : ''}
-${select('sort', [{ value: 'updated', label: 'Latest change first' }, { value: 'created', label: 'Newest first' }, { value: 'priority', label: 'Highest priority first' }], q.sort ?? 'updated')}
-<button class="btn secondary">Show</button>${has(u, 'reports.view') ? html` <a href="/reports/tickets.csv?${new URLSearchParams(q)}">CSV</a>` : ''}</form>
-${table(shown, [
-  { label: 'Number', cell: (t) => html`<a href="/tickets/${t.number}" class="mono">${t.number}</a>` },
-  { label: 'Subject', cell: (t) => html`<a href="/tickets/${t.number}">${t.subject}</a>${Number(t.mgmt_escalated) ? badge('Management', 'warn') : ''}` },
-  { label: 'Organisation', cell: (t) => t.org }, { label: 'Priority', cell: (t) => prioBadge(t.priority, L) }, { label: 'State', cell: (t) => statusBadge(t, L) },
-  ...(staff ? [{ label: 'Level', cell: (t) => t.level }, { label: 'Team', cell: (t) => t.team ?? '' }, { label: 'Assigned', cell: (t) => t.assignee ?? html`<span class="muted">nobody</span>` }] : []),
-  { label: 'Due', cell: (t) => extra.get(t.id) ?? '' }, { label: 'Changed', cell: (t) => when(ctx, t.updated_at) },
-], { empty: 'No tickets in this view.' })}${pager(ctx, { page, more: rows.length > 50 })}`,
+      const orgs = await db.all(`SELECT DISTINCT o.id, o.name FROM tickets t JOIN organisations o ON o.id = t.org_id WHERE ${sc.sql} ORDER BY o.name`, sc.params);
+      const askedOrg = int(q.org);
+      if (askedOrg && !orgs.some((o) => Number(o.id) === askedOrg)) { const o = await db.get('SELECT id, name FROM organisations WHERE id = ?', [askedOrg]); if (o) orgs.push(o); }
+      const filters = [
+        { name: 'status', label: 'State', options: [...L.status].map(([value, label]) => ({ value, label })), col: 't.status' },
+        { name: 'priority', label: 'Priority', options: [...L.priority].map(([value, label]) => ({ value, label })), col: 't.priority' },
+        { name: 'area', label: 'Product area', options: [...L.area].map(([value, label]) => ({ value, label })), col: 't.product_area' },
+        ...(staff ? [{ name: 'team', label: 'Team', options: teams.map((x) => ({ value: String(x.id), label: x.name })), col: 't.team_id', num: true }] : []),
+        ...(orgs.length > 1 || askedOrg ? [{ name: 'org', label: 'Company', options: orgs.map((x) => ({ value: String(x.id), label: x.name })), col: 't.org_id', num: true }] : []),
+      ];
+      const sort = { name: 'sort', label: 'Sort', options: [{ value: 'updated', label: 'Latest change first' }, { value: 'created', label: 'Newest first' }, { value: 'priority', label: 'Highest priority first' }] };
+      const state = listState(query, { filters, sort });
+      state.q = state.q.slice(0, 100);
+
+      // WHERE for the scope, a view, and the filters (one left out when counting the groups of that filter)
+      const whereFor = (v, { skip } = {}) => {
+        const where = [sc.sql];
+        const p = [...sc.params];
+        const [vs, vp] = viewWhere(v);
+        where.push(vs); p.push(...vp);
+        if (state.q) {
+          if (NUMBER_RE.test(state.q.toUpperCase())) { where.push('t.number = ?'); p.push(state.q.toUpperCase()); } else { where.push('(t.subject LIKE ? OR t.number LIKE ?)'); p.push(`%${state.q}%`, `%${state.q}%`); }
+        }
+        for (const f of filters) {
+          if (f.name === skip || state.filters[f.name] === undefined) continue;
+          where.push(`${f.col} = ?`); p.push(f.num ? int(state.filters[f.name]) : state.filters[f.name]);
+        }
+        // older addresses (reports, organisation pages) may still narrow by level, region or the person assigned
+        if (q.level) { where.push('t.level = ?'); p.push(str(q.level, 60)); }
+        for (const [k, col] of [['region', 'region_id'], ['assignee', 'assignee_id']]) if (int(q[k])) { where.push(`t.${col} = ?`); p.push(int(q[k])); }
+        return { sql: where.join(' AND '), params: p };
+      };
+      const count = async (x) => Number((await db.get(`SELECT COUNT(*) AS n FROM tickets t WHERE ${x.sql}`, x.params))?.n ?? 0);
+
+      const w = whereFor(view);
+      const total = await count(w);
+      const pages = Math.max(1, Math.ceil(total / state.perPage));
+      const page = Math.min(state.page, pages);
+      const order = { updated: 't.updated_at DESC, t.id DESC', created: 't.created_at DESC, t.id DESC', priority: "CASE t.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END, t.updated_at DESC, t.id DESC" }[state.sort];
+      const rows = total ? await db.all(`SELECT t.*, o.name AS org, a.name AS assignee, tm.name AS team FROM tickets t JOIN organisations o ON o.id = t.org_id
+        LEFT JOIN users a ON a.id = t.assignee_id LEFT JOIN teams tm ON tm.id = t.team_id WHERE ${w.sql} ORDER BY ${order} LIMIT ${state.perPage} OFFSET ${(page - 1) * state.perPage}`, w.params) : [];
+      const result = { rows, total, pages, page, from: total ? (page - 1) * state.perPage + 1 : 0, to: Math.min(page * state.perPage, total) };
+      const extra = new Map();
+      for (const m of S.modules) if (S.enabled.has(m.id) && m.ticketListInfo) for (const [k, v] of await m.ticketListInfo(S, rows.map((t) => t.id), ctx)) extra.set(k, [...(extra.get(k) ?? []), v]);
+
+      // the grouped list on the left: the queues (views) and the states, each counted under the other choices
+      const queueItems = [];
+      for (const [k, label] of Object.entries(views)) queueItems.push({ label, count: await count(whereFor(k)), href: hrefWith('/tickets', query, { view: k }), current: k === view });
+      const ws = whereFor(view, { skip: 'status' });
+      const byState = new Map((await db.all(`SELECT t.status, COUNT(*) AS n FROM tickets t WHERE ${ws.sql} GROUP BY t.status`, ws.params)).map((x) => [x.status, Number(x.n)]));
+      const groups = [
+        { label: 'Queues', open: true, items: queueItems },
+        { label: 'States', open: true, items: [...L.status].filter(([code]) => byState.get(code)).map(([code, label]) => ({ label, count: byState.get(code), href: hrefWith('/tickets', query, { status: state.filters.status === code ? null : code }), current: state.filters.status === code })) },
+      ];
+
+      const actions = [
+        has(u, 'tickets.create') ? '<a class="btn" href="/tickets/new">New ticket</a>' : '',
+        has(u, 'reports.view') ? `<a class="btn secondary" href="${esc(`/reports/tickets.csv?${query}`)}">CSV</a>` : '',
+      ].join('');
+      const subject = (t) => `<a href="/tickets/${esc(t.number)}">${esc(t.subject)}</a>${Number(t.mgmt_escalated) ? ` ${badge('Management', 'warn')}` : ''}`;
+      const columns = [
+        { key: 'number', label: 'Ticket number', width: staff ? 10 : 11, cls: 'mono', href: (t) => `/tickets/${t.number}` },
+        { key: 'subject', label: 'Subject', width: staff ? 20 : 30, cls: 'wrap', html: subject },
+        { key: 'org', label: 'Company', width: staff ? 12 : 15, cls: 'wrap' },
+        { key: 'status', label: 'State', width: 10, html: (t) => String(statusBadge(t, L)) },
+        { key: 'priority', label: 'Priority', width: 8, html: (t) => String(prioBadge(t.priority, L)) },
+        ...(staff ? [{ key: 'team', label: 'Level, team, assigned', width: 12, cls: 'wrap', html: (t) => `${esc(L.level.get(t.level) ?? t.level ?? '')}${t.team ? ` · ${esc(t.team)}` : ''}<br>${t.assignee ? esc(t.assignee) : '<span class="muted">nobody</span>'}` }] : []),
+        { key: 'due', label: 'Due', width: 10, html: (t) => String(html`${extra.get(t.id) ?? ''}`) },
+        { key: 'updated_at', label: 'Updated', width: staff ? 12 : 10, html: (t) => String(when(ctx, t.updated_at)) },
+      ];
+      const body = renderListPage({
+        t: frameWords(ctx), base: '/tickets', query, eyebrow: 'Support', title: 'Tickets',
+        intro: staff ? 'Your queues: what is assigned to you, your teams and what nobody has yet.' : 'The tickets of your organisation and of the customers you look after.',
+        badges: [`${views[view]}: ${total}`], actions,
+        search: { placeholder: 'Number or words of the subject' }, filters, sort, state, result, groups, groupsLabel: 'Queues and states',
+        columns, empty: { title: 'No tickets in this view.', hint: 'Try another queue, or clear the filters.' },
       });
+      render(ctx, { title: 'Tickets', wide: true, body: raw(keepInForm(body, 'view', view)) });
     });
 
     // ---- new ticket (step 1: subject and area, with suggested articles; step 2: the full form) ----

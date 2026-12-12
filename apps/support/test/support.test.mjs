@@ -340,7 +340,9 @@ test('help centre: public for visitors, with the plans and targets from the data
   assert.match(h, /class="of-rail"/, 'the shared frame');
   assert.match(h, /class="of-signin" href="\/signin"/);
   assert.doesNotMatch(h, /Browse by topic/, 'no documentation topics: no links to another portal');
-  assert.doesNotMatch(h, /href="https:\/\/(docs|downloads|store|partners|licenses)\./, 'no links to another portal');
+  // the only links to other portals are in More sites (the frame's grid menu)
+  assert.doesNotMatch(h.replace(/<details class="of-pop of-sites">[\s\S]*?<\/details>/, ''), /href="https:\/\/(docs|downloads|store|partners|licenses)\./, 'no links to another portal outside More sites');
+  assert.match(h, /class="of-pop of-sites"/, 'More sites');
   assert.match(h, /Plans and response times/);
   assert.match(h, /Premium/);
   assert.match(h, /1 working day/, 'Standard, high: 540 working minutes');
@@ -389,4 +391,68 @@ test('brand: logo, fonts and icons served beside brand.css with their types; no 
   assert.equal(home.includes('/static/brand/shots/console-overview.png'), S.shots.has('console-overview.png'));
   assert.ok(!home.includes('/static/brand/shots/documents.png'), 'a missing picture is left out');
   if (S.shots.has('console-overview.png')) assert.match((await fetch(`${base}/static/brand/shots/console-overview.png`)).headers.get('content-type'), /image\/png/);
+});
+
+test('the access part: Who has access in the page kit for administrators; it can be switched off', async () => {
+  const adm = await signedIn('admin@x.test');
+  const r = await adm.go('/admin/access');
+  assert.equal(r.status, 200);
+  const h = await r.text();
+  assert.match(h, /class="ok-page-kit"/);
+  assert.match(h, /Who has access/);
+  assert.match(h, /l1@x\.test/);
+  assert.match(h, /Staff/, 'L1 agent is under the shared role Staff');
+  assert.match(h, /Portal admin/);
+  assert.doesNotMatch(h, /style=/);
+  assert.equal((await adm.go('/admin/permissions')).status, 200);
+  const a = await signedIn('a@a.test');
+  assert.equal((await a.go('/admin/access')).status, 403, 'partners may not see it');
+  await S.setModule('access', false);
+  assert.equal((await adm.go('/admin/access')).status, 404);
+  await S.setModule('access', true);
+});
+
+test('tickets list in the page kit: filters in the address, numbering on page 2, chips, queues, scope kept', async () => {
+  for (let i = 0; i < 30; i++) await createTicket(S, P.a, { subject: `kit list ${String(i).padStart(2, '0')}`, body: 'x', org_id: i % 2 ? P.cA : P.pA, impact: 'one', urgency: 'low' });
+  await createTicket(S, P.b, { subject: 'kit list other partner', body: 'y', org_id: P.pB });
+  const a = await signedIn('a@a.test');
+  const h1 = await (await a.go('/tickets?view=all&q=kit+list&per=25')).text();
+  assert.match(h1, /class="ok-page-kit"/);
+  assert.match(h1, /<td class="ok-num">1<\/td>/);
+  assert.doesNotMatch(h1, /kit list other partner/, 'scope kept: never another partner\'s ticket');
+  assert.match(h1, /<input type="hidden" name="view" value="all">/, 'the queue stays when the search form is sent');
+  assert.match(h1, /href="\/tickets\?view=all&amp;q=kit\+list&amp;per=25&amp;page=2"/, 'page 2 link keeps the filters');
+  assert.match(h1, /Showing 1–25 of 30/);
+  assert.match(h1, /Queues/);
+  assert.match(h1, /name="org"/, 'a partner sees several companies: the company filter');
+  assert.doesNotMatch(h1, /style=|<script>/, 'no inline style or script');
+  const h2 = await (await a.go('/tickets?view=all&q=kit+list&per=25&page=2')).text();
+  assert.match(h2, /<td class="ok-num">26<\/td>/, 'numbering goes on on page 2');
+  assert.doesNotMatch(h2, /<td class="ok-num">1<\/td>/);
+  // a filter in the address, shown as a chip that removes it
+  const h3 = await (await a.go(`/tickets?view=all&q=kit+list&org=${P.cA}`)).text();
+  assert.match(h3, /Showing 1–15 of 15/);
+  assert.match(h3, /class="ok-chip">Company: Customer of A<a href="\/tickets\?view=all&amp;q=kit\+list"/);
+  // a value the person may not choose is ignored
+  const h4 = await (await a.go(`/tickets?view=all&q=kit+list&priority=nonsense`)).text();
+  assert.match(h4, /of 30/);
+  // sort by number of the newest first
+  const h5 = await (await a.go('/tickets?view=all&q=kit+list&sort=created')).text();
+  assert.ok(h5.indexOf('kit list 29') < h5.indexOf('kit list 28'));
+  // staff: the team filter, the queues, and the CSV link for those with reports
+  const adm = await signedIn('admin@x.test');
+  const s = await (await adm.go('/tickets?view=all&q=kit+list')).text();
+  assert.match(s, /name="team"/);
+  assert.match(s, /Not assigned/);
+  assert.match(s, /href="\/reports\/tickets\.csv\?view=all&amp;q=kit\+list"/);
+  assert.match(s, /kit list other partner/);
+});
+
+test('the menu has an icon on every entry, so the folded rail can be read', async () => {
+  const adm = await signedIn('admin@x.test');
+  const h = await (await adm.go('/tickets')).text();
+  const tree = h.slice(h.indexOf('<nav class="of-tree"'), h.indexOf('</nav>', h.indexOf('<nav class="of-tree"')));
+  const items = tree.match(/<a class="of-item"[\s\S]*?<\/a>/g) ?? [];
+  assert.ok(items.length >= 5);
+  for (const it of items.filter((x) => !/href="\/admin"/.test(x))) assert.match(it, /<svg class="of-ico"[^>]*>\s*<[a-z]/, `icon for ${it.slice(0, 80)}`);
 });

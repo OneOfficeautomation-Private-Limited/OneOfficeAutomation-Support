@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@ooa-portals/portal-core": "0.1.0",
+    "@ooa-portals/portal-frame": "0.2.0",
     "imapflow": "2.12.1",
     "mailparser": "3.14.5"
   }

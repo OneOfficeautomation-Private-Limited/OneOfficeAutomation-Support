@@ -10,9 +10,13 @@ export function configFromEnv(env = process.env) {
   const oauth = {};
   if (env.GOOGLE_CLIENT_ID) oauth.google = { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET };
   if (env.GITHUB_CLIENT_ID) oauth.github = { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET };
+  const sso = ssoConfigFromEnv(env, 'support');
   return {
     site: {
       id: 'support', name: 'ONEOFFICEAUTOMATION support', label: 'Support', cookie: 'ooa_support',
+      // signed out: Register, Customer or partner sign in, Employee sign in. Support is open to anyone with a .com
+      // account (SSO_OPEN=on), so all three show; only with single sign-on on (without it: the one Sign in button)
+      ...(sso?.enabled ? { signIn: ['register', 'customer', 'employee'] } : {}),
       // the few words beside the sign-in form
       pitch: {
         title: 'Support for partners and customers',
@@ -35,7 +39,7 @@ export function configFromEnv(env = process.env) {
     setupToken: env.SUPPORT_SETUP_TOKEN && env.SUPPORT_SETUP_TOKEN.length >= 24 ? env.SUPPORT_SETUP_TOKEN : null,
     oauth,
     // single sign-on with oneofficeautomation.com (SSO=on and the SSO_* values; see packages/portal-core/docs/SSO.md)
-    sso: ssoConfigFromEnv(env, 'support'),
+    sso,
     inbound: env.IMAP_HOST ? { host: env.IMAP_HOST, port: Number(env.IMAP_PORT ?? 993), user: env.IMAP_USER, password: env.IMAP_PASSWORD, address: env.INBOUND_ADDRESS ?? env.IMAP_USER, mailbox: env.IMAP_MAILBOX ?? 'INBOX' } : null,
     docsUrl: (env.DOCS_URL ?? 'https://docs.oneofficeautomation.com').replace(/\/$/, ''),
     // links to the documentation site (help centre topics and search, article suggestions): off, because no portal

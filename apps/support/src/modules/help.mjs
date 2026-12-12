@@ -96,9 +96,9 @@ export const helpModule = {
   name: 'Help centre',
   depends: ['accounts', 'orgs'],
   menu: (ctx) => [
-    { href: '/', label: 'Help centre', public: true, anonymousOnly: true, order: 1 },
-    { href: '/help', label: 'Help centre', order: 1 },
-    ...(docsOn(ctx.S) ? [{ href: `${docsBase(ctx.S)}/latest/`, label: 'Documentation', public: true, order: 2 }] : []),
+    { href: '/', label: 'Help centre', public: true, anonymousOnly: true, order: 1, icon: 'help' },
+    { href: '/help', label: 'Help centre', order: 1, icon: 'help' },
+    ...(docsOn(ctx.S) ? [{ href: `${docsBase(ctx.S)}/latest/`, label: 'Documentation', public: true, order: 2, icon: 'book' }] : []),
   ],
   routes(r, S) {
     // visitors see the help centre; signed-in people go on to their tickets (or their account, without tickets)
