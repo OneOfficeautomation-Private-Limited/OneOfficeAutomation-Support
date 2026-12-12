@@ -57,3 +57,6 @@ Inner pages use `<section class="hero slim">` with breadcrumbs (`.crumbs`) and t
 - Icons are our own simple stroke drawings (24 px grid), never emoji, never another company's artwork.
 - Pictures of the product come from the Platform's screenshot capture (real screens, sample data only).
 - Works from 320 px wide up: grids fold to one column, tables scroll in their box, the header wraps.
+
+> Since 12 Dec 2026 the Node portals draw their pages in the shared frame (`packages/portal-frame`: side rail, the person at
+> the top left, one tree). The header and footer above are what `PORTAL_FRAME=off` brings back.

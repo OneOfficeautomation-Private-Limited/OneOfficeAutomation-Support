@@ -307,8 +307,8 @@ export const ticketsModule = {
     { key: 'ticket.waiting_reminder', label: 'Reminder: waiting on you', subject: '[#{{number}}] We are waiting for your answer: {{subject}}', body: 'Hello {{name}},\n\nTicket {{number}} waits for your answer since {{days}} days. Reply on {{link}}\nWithout an answer the ticket is resolved in {{left}} days.\n' },
   ],
   menu: (ctx) => [
-    { href: '/tickets', label: 'Tickets', perm: 'tickets.view', order: 10 },
-    { href: '/tickets/new', label: 'New ticket', perm: 'tickets.create', order: 11 },
+    { href: '/tickets', label: 'Tickets', group: 'Tickets', perm: 'tickets.view', order: 10 },
+    { href: '/tickets/new', label: 'New ticket', group: 'Tickets', perm: 'tickets.create', order: 11 },
   ],
   jobs: [{
     name: 'housekeeping', every: 15 * 60000,

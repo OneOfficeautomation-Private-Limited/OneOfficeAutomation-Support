@@ -9,6 +9,8 @@ import { docPages, rank } from './knowledge.mjs';
 
 const DOCS = 'https://docs.oneofficeautomation.com';
 const docsBase = (S) => S.config.docsUrl || DOCS;
+/** Links to the documentation site only with DOCS_LINKS=on (no portal links to another one). */
+const docsOn = (S) => S.config.docsLinks === true;
 
 /** Topics: pages of the docs site's current version (/latest/ points at it). */
 const TOPICS = [
@@ -58,7 +60,7 @@ const raiseHref = (ctx) => (ctx.user?.status === 'active' ? '/tickets/new' : `/s
 
 async function helpPage(ctx) {
   const S = ctx.S;
-  docPages(S).catch(() => {}); // fills the article list for the search in the background; this page does not wait for it
+  if (docsOn(S)) docPages(S).catch(() => {}); // fills the article list for the search in the background; this page does not wait for it
   const plans = await plansTable(S);
   const u = ctx.user?.status === 'active' ? ctx.user : null;
   const mine = u && has(u, 'tickets.view');
@@ -67,17 +69,17 @@ async function helpPage(ctx) {
     hero: heroFull({
       eyebrow: 'ONEOFFICEAUTOMATION support',
       title: 'How can we help?',
-      lead: 'Search the product documentation, browse by topic, or raise a ticket with our support team.',
-      search: { action: '/help/search', placeholder: 'Search the documentation, e.g. schedule an agent', label: 'Search the documentation', id: 'help-q' },
-      points: ['Answers from the product documentation', 'Tickets with response targets', 'Teams in India, the United States and Europe'],
+      lead: docsOn(S) ? 'Search the product documentation, browse by topic, or raise a ticket with our support team.' : 'Raise a ticket with our support team and follow every answer.',
+      search: docsOn(S) ? { action: '/help/search', placeholder: 'Search the documentation, e.g. schedule an agent', label: 'Search the documentation', id: 'help-q' } : null,
+      points: [...(docsOn(S) ? ['Answers from the product documentation'] : []), 'Tickets with response targets', 'Teams in India, the United States and Europe'],
       media: shot(ctx, 'console-overview.png', 'One CommandCenter overview page with sample data'),
     }),
     body: html`${mine ? html`<section class="card soft row"><span class="spacer">Signed in as <strong>${u.name}</strong>. Follow your tickets or raise a new one.</span>
 <a class="btn secondary" href="/tickets">My tickets</a>${has(u, 'tickets.create') ? html`<a class="btn" href="/tickets/new">Raise a ticket</a>` : ''}</section>` : ''}
-<section class="section" aria-labelledby="topics"><div class="section-head"><h2 id="topics">Browse by topic</h2><a href="${docsBase(S)}/latest/" rel="noopener">All documentation ${glyph('arrow')}</a></div>
+${docsOn(S) ? html`<section class="section" aria-labelledby="topics"><div class="section-head"><h2 id="topics">Browse by topic</h2><a href="${docsBase(S)}/latest/" rel="noopener">All documentation ${glyph('arrow')}</a></div>
 <div class="cols-4">${TOPICS.map((t) => tile({ href: `${docsBase(S)}/latest/${t.path}`, icon: t.icon, title: t.title, desc: t.desc, external: true }))}</div></section>
 <section class="section" aria-labelledby="popular"><h2 id="popular">Popular articles</h2>
-<div class="cols-2"><ul class="links">${POPULAR.slice(0, 3).map((a) => articleLink(S, a))}</ul><ul class="links">${POPULAR.slice(3).map((a) => articleLink(S, a))}</ul></div></section>
+<div class="cols-2"><ul class="links">${POPULAR.slice(0, 3).map((a) => articleLink(S, a))}</ul><ul class="links">${POPULAR.slice(3).map((a) => articleLink(S, a))}</ul></div></section>` : ''}
 <section class="section" aria-labelledby="contact"><h2 id="contact">Get in touch</h2>
 <div class="cols-3">
 <div class="card">${icon('ticket')}<h3>Raise a ticket</h3><p>Partners and customers with a support plan raise tickets here and follow every answer.</p><a class="btn" href="${raiseHref(ctx)}">${u ? 'Raise a ticket' : 'Sign in to raise a ticket'}</a></div>
@@ -96,7 +98,7 @@ export const helpModule = {
   menu: (ctx) => [
     { href: '/', label: 'Help centre', public: true, anonymousOnly: true, order: 1 },
     { href: '/help', label: 'Help centre', order: 1 },
-    { href: `${docsBase(ctx.S)}/latest/`, label: 'Documentation', public: true, order: 2 },
+    ...(docsOn(ctx.S) ? [{ href: `${docsBase(ctx.S)}/latest/`, label: 'Documentation', public: true, order: 2 }] : []),
   ],
   routes(r, S) {
     // visitors see the help centre; signed-in people go on to their tickets (or their account, without tickets)
@@ -110,6 +112,7 @@ export const helpModule = {
 
     r.get('/help/search', async (req, res) => {
       const ctx = req.ctx;
+      if (!docsOn(S)) return res.redirect(303, '/help');
       const q = str(req.query.q, 200);
       const pages = q ? await docPages(S) : [];
       const found = q ? rank(pages, q, 20) : [];

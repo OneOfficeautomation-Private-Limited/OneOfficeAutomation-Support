@@ -8,7 +8,7 @@ name: Deploy support
 on:
   push:
     branches: [main]
-    paths: [apps/support/**, packages/portal-core/**, packages/brand/**, package-lock.json, deploy/pack-node.sh, deploy/vps/gate/**, .github/workflows/deploy-support.yml]
+    paths: [apps/support/**, packages/portal-core/**, packages/portal-frame/**, packages/brand/**, package-lock.json, deploy/pack-node.sh, deploy/vps/gate/**, .github/workflows/deploy-support.yml]
   workflow_dispatch:
     inputs:
       action:

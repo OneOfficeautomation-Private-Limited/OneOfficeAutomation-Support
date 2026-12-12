@@ -144,3 +144,20 @@ p.sys.note { color: var(--muted); }
   dl.kv dd { margin-bottom: 8px; }
   .auth-card { padding: 20px 16px; }
 }
+
+/* pages inside the shared frame (packages/portal-frame, PORTAL_FRAME on): the content sits left beside the rail, the
+   inner-page band becomes a white page heading (the frame's strip already shows where you are), buttons are the plain ones */
+.framed .of-content.page { padding: 18px 24px 48px; margin: 0; max-width: none; width: auto; }
+.framed .of-main .wrap { margin: 0; max-width: var(--wrap); padding-inline: 24px; }
+.framed .of-main .hero.slim { background: var(--white); color: var(--ink); border-bottom: 1px solid var(--line); }
+.framed .of-main .hero.slim .wrap { padding-top: 18px; padding-bottom: 14px; gap: 16px; }
+.framed .of-main .hero.slim h1 { color: var(--ink); font-size: 22px; margin: 0 0 4px; }
+.framed .of-main .hero.slim .lead, .framed .of-main .hero.slim p { color: var(--ink-2); font-size: 14px; margin: 0; }
+.framed .of-main .hero.slim .crumbs { display: none; }
+.framed .of-main .hero.slim .hero-meta { color: var(--ink-2); }
+.framed .of-main .hero.slim .hero-meta .badge.outline { color: var(--ink); border-color: var(--edge); }
+.framed .of-main .hero.slim a:not(.btn) { color: var(--link); }
+.framed .of-main .hero.slim .btn.on-navy { background: var(--blue); color: var(--white); border-color: var(--blue); }
+.framed .of-main .hero.slim .btn.on-navy:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+.framed .of-main .hero.slim + .of-content.page { padding-top: 14px; }
+@media (max-width: 640px) { .framed .of-content.page, .framed .of-main .wrap { padding-inline: 16px; } }

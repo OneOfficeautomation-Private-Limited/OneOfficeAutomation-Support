@@ -12,6 +12,7 @@ import { definePermissions, defineRole, loadAccess, has, seedRoles } from './rba
 import { mailService, defineTemplates } from './mail.mjs';
 import { SESSION_COOKIE as DEFAULT_COOKIE, SESSION_DAYS, findSession, createSession, signInSession } from './auth.mjs';
 import { page, html } from './html.mjs';
+import { frameOn, frameDetail } from './frame.mjs';
 import { translator, defineTexts } from './i18n.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -169,6 +170,9 @@ export async function createApp({ db, config, modules, log = console }) {
   const staticOpts = { index: false, setHeaders: (res) => res.set('Cache-Control', 'public, max-age=3600') };
   if (config.publicDir) app.use('/static', express.static(config.publicDir, staticOpts));
   app.use('/static', express.static(path.join(here, '../public'), staticOpts));
+  // the shared frame (packages/portal-frame): frame.css and frame.js
+  const frameDir = path.dirname(fileURLToPath(import.meta.resolve('@ooa-portals/portal-frame/frame.css')));
+  app.use('/static/frame', express.static(frameDir, { ...staticOpts, dotfiles: 'ignore', redirect: false }));
   app.get('/healthz', async (req, res) => { await db.get('SELECT 1 AS ok'); res.type('text').send('ok'); });
 
   app.use(express.urlencoded({ extended: false, limit: '2mb', parameterLimit: 2000 }));
@@ -190,6 +194,7 @@ export async function createApp({ db, config, modules, log = console }) {
           if (u && (u.status === 'active' || u.status === 'pending')) {
             u.access = u.status === 'active' ? await loadAccess(db, u) : NO_ACCESS;
             ctx.user = u;
+            if (frameOn(config)) u.frameDetail = await frameDetail(db, u);
             ctx.tz = u.time_zone || 'UTC';
             ctx.t = translator(u.locale || 'en');
           }

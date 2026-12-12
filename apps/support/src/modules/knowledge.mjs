@@ -40,11 +40,12 @@ export const knowledgeModule = {
   optional: true,
   depends: ['tickets'],
   async newTicketPanel(ctx, draft) {
+    if (ctx.S.config.docsLinks !== true) return ''; // DOCS_LINKS=on: no portal links to another one by default
     const found = rank(await docPages(ctx.S), `${draft.subject} ${draft.help ?? ''}`);
     return found.length ? html`<section class="card soft"><h2>These articles may answer it</h2>${list(ctx.S, found)}<p class="muted">If not, go on below.</p></section>` : '';
   },
   async ticketPanel(ctx, t) {
-    if (!isStaff(ctx.user)) return '';
+    if (!isStaff(ctx.user) || ctx.S.config.docsLinks !== true) return '';
     const found = rank(await docPages(ctx.S), t.subject, 4);
     return found.length ? html`<details class="card"><summary>Documentation pages</summary>${list(ctx.S, found)}</details>` : '';
   },
