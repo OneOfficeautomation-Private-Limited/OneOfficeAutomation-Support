@@ -18,6 +18,11 @@
 // - Portal sessions made before the switch went on (without a single sign-on record) are ended.
 // - SSO_PRIVATE=on: the whole portal is for signed-in people with access. Everyone else gets the sign-in page (the
 //   front page too); only the sign-in addresses, /robots.txt (list nothing), /static and /healthz stay open.
+// - Employee sign-in (/signin?as=staff, 12 Dec 2026): .com is asked for two-step sign-in (acr_values=mfa) and must say
+//   the account is staff (claim ooa_staff). With SSO_STAFF_ONLY_ADMIN=on, the staff screens (/admin…) open only in such
+//   a session (or the break-glass one); a customer or partner sign-in is refused there.
+// - No access yet: an "Ask for access" page with a reason box; it goes on to .com, which records the request, tells the
+//   portal's admins and e-mails the person when they decide.
 import { createCipheriv, createDecipheriv, createHash, createPublicKey, randomBytes, verify as verifySig } from 'node:crypto';
 import { html, field } from '../html.mjs';
 import { render, str } from '../app.mjs';
@@ -46,6 +51,8 @@ export function ssoConfigFromEnv(env, portal) {
     key: null,
     privateSite: String(env.SSO_PRIVATE ?? 'off').toLowerCase() === 'on',
     breakglassEmail: (env.SSO_BREAKGLASS_EMAIL || '').trim().toLowerCase(),
+    staffOnlyAdmin: String(env.SSO_STAFF_ONLY_ADMIN ?? 'off').toLowerCase() === 'on',
+    portalOpen: String(env.SSO_OPEN ?? 'off').toLowerCase() === 'on', // anyone with a .com account may open it (no approval)
     notifyEmail: (env.SSO_NOTIFY_EMAIL || env.SSO_BREAKGLASS_EMAIL || '').trim().toLowerCase(),
   };
   if (!enabled) return c;
@@ -168,6 +175,9 @@ export async function checkIdToken(idp, cfg, jwt, { nonce, sub } = {}) {
   return { claims: p };
 }
 
+/** A staff session: .com says the account is staff (ooa_staff) and the sign-in used two steps (acr mfa). */
+export const isStaffClaims = (c) => c?.ooa_staff === true && c?.acr === 'mfa';
+
 /** The role this person has on this portal (from ooa_portals), or null when they have no access. */
 export function portalRole(claims, portal) {
   const list = Array.isArray(claims?.ooa_portals) ? claims.ooa_portals : [];
@@ -211,6 +221,14 @@ export function createSsoModule(o = {}) {
         // back-channel sign-out tokens already seen (no replay)
         table('sso_seen', { id: 'id', jti: 'str:100!', at: 'time!' }, { unique: [['jti']] }),
       ],
+    }, {
+      // employee sign-in: asked for on the way out, and what .com answered (staff account, two-step sign-in)
+      id: '002',
+      sql: () => [
+        'ALTER TABLE sso_logins ADD COLUMN as_staff INTEGER NOT NULL DEFAULT 0',
+        'ALTER TABLE sso_sessions ADD COLUMN staff INTEGER NOT NULL DEFAULT 0',
+        'ALTER TABLE sso_sessions ADD COLUMN acr VARCHAR(10) NULL',
+      ],
     }],
     templates: [
       { key: 'sso.breakglass', label: 'Break-glass sign-in used', subject: 'Break-glass sign-in used on {{portal}}', body: 'The local administrator {{email}} signed in on {{portal}} with a password at {{time}} UTC, from {{ip}}.\n\nIf this was not planned, change that password now and check the audit log: {{site}}/admin\n' },
@@ -247,8 +265,10 @@ export function createSsoModule(o = {}) {
           status, title: `Sign in to ${label}`,
           body: html`<div class="auth"><section class="card auth-card"><h1>Sign in to ${label}</h1>
 ${note ? html`<p class="notice">${note}</p>` : ''}<p>${S.config.site?.name ?? label} is open to people with access. Sign in with your oneofficeautomation.com account.</p>
-<p><a class="btn" href="/sso/start?next=${encodeURIComponent(next)}">Sign in with OneOfficeAutomation</a></p>
-<p class="muted">No account yet? <a href="${cfg.issuer}/signup">Create one on oneofficeautomation.com</a>, then ask for access to ${label}.</p></section>
+<p class="auth-choices"><a class="btn" href="${cfg.issuer}/signup?continue=${encodeURIComponent(`${base}/signin?next=${encodeURIComponent(next)}`)}&portal=${cfg.portal}">Register</a>
+<a class="btn secondary" href="/sso/start?next=${encodeURIComponent(next)}">Customer or partner sign in</a>
+<a class="btn secondary" href="/sso/start?next=${encodeURIComponent(next)}&as=staff">Employee sign in</a></p>
+<p class="muted">One oneofficeautomation.com account works on every OneOfficeAutomation site. ${cfg.portalOpen ? '' : `After registering, ask for access to ${label}.`}</p></section>
 <aside class="auth-aside">${p.title ? html`<h2>${p.title}</h2>` : ''}${p.text ? html`<p class="lead">${p.text}</p>` : ''}${p.points?.length ? html`<ul>${p.points.map((x) => html`<li>${x}</li>`)}</ul>` : ''}
 ${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
         });
@@ -278,9 +298,14 @@ ${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
         }
       };
 
-      const noAccess = (ctx) => page(ctx, 'No access yet', html`<p>Your oneofficeautomation.com account does not have access to ${S.config.site?.name ?? 'this portal'} yet.</p>
-<p><a class="btn" href="${cfg.issuer}/account/portals?request=${cfg.portal}">Request access</a></p>
-<p class="muted">We e-mail you when it is granted. Then <a href="/signin">sign in again</a>.</p>`, 403);
+      const noAccess = (ctx, name = '') => {
+        const t = ctx.words ?? null;
+        const w = (k, v, en) => (t ? t(k, v) : en);
+        return page(ctx, w('access.title', { portal: label }, `You don't have access to ${label} yet`), html`<p>${w('access.body', { portal: label, name: name || 'you' }, '')}</p>
+<form method="get" action="${cfg.issuer}/account/portals" class="stack"><input type="hidden" name="request" value="${cfg.portal}">
+${field(w('access.reason', null, 'Reason'), html`<textarea name="note" rows="3" maxlength="500" required></textarea>`)}
+<p><button class="btn" type="submit">${w('access.ask', null, 'Ask for access')}</button></p></form>`, 403);
+      };
 
       // ---- every page: a session made by single sign-on is checked with .com every 15 minutes ----
       r.use(async (req, res, next) => {
@@ -340,6 +365,17 @@ ${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
         return wall(ctx, { status: req.path === '/' ? 200 : 401, next: safeNext(req.originalUrl) });
       });
 
+      // ---- staff screens: only an employee sign-in (SSO_STAFF_ONLY_ADMIN=on) ----
+      r.use('/admin', async (req, res, next) => {
+        const ctx = req.ctx;
+        if (!cfg.staffOnlyAdmin || !ctx?.user) return next();
+        const row = ctx.session ? await db.get('SELECT kind, staff FROM sso_sessions WHERE session_id = ?', [ctx.session.id]) : null;
+        if (row && (row.kind === 'local' || Number(row.staff))) return next();
+        await S.audit(ctx, 'sso.staff_screen_refused', 'user', ctx.user.id, { path: req.path.slice(0, 100) });
+        return page(ctx, 'Employee sign-in needed', html`<p>Staff screens open only after an employee sign-in with two-step sign-in.</p>
+<p><a class="btn" href="/signin?next=${encodeURIComponent(safeNext(req.originalUrl))}&as=staff">Employee sign in</a></p>`, 403);
+      });
+
       // ---- sign-in through .com ----
       const ended = {
         session: 'Sign in again with your oneofficeautomation.com account.',
@@ -357,7 +393,7 @@ ${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
           if (cfg.privateSite) return wall(ctx, { next, note: why });
           return page(ctx, 'Sign in', html`<p>${why}</p><p><a class="btn" href="/sso/start?next=${encodeURIComponent(next)}">Sign in with OneOfficeAutomation</a></p>`);
         }
-        res.redirect(303, `/sso/start?next=${encodeURIComponent(next)}`);
+        res.redirect(303, `/sso/start?next=${encodeURIComponent(next)}${req.query.as === 'staff' ? '&as=staff' : ''}`);
       });
       r.post('/signin', (req, res) => res.redirect(303, '/signin'));
 
@@ -366,12 +402,13 @@ ${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
         if (!byIp(`sso:${ctx.ip}`)) return page(ctx, 'Please wait', html`<p>Too many sign-in attempts from this network. Try again in 15 minutes.</p>`, 429);
         await ctx.ensureSession();
         const state = token(24); const nonce = token(24); const verifier = token(48);
-        await db.insert('sso_logins', { session_id: ctx.session.id, state_hash: sha256(state), nonce, verifier, next: safeNext(req.query.next).slice(0, 300), created_at: now() });
+        const asStaff = req.query.as === 'staff';
+        await db.insert('sso_logins', { session_id: ctx.session.id, state_hash: sha256(state), nonce, verifier, next: safeNext(req.query.next).slice(0, 300), as_staff: asStaff ? 1 : 0, created_at: now() });
         let url;
         try {
           url = await client(cfg).authorizeUrl({
             client_id: cfg.clientId, redirect_uri: redirectUri, response_type: 'code', scope: SCOPE, state, nonce,
-            code_challenge: b64urlSha(verifier), code_challenge_method: 'S256',
+            code_challenge: b64urlSha(verifier), code_challenge_method: 'S256', ...(asStaff ? { acr_values: 'mfa' } : {}),
           });
         } catch (e) {
           S.log.warn?.(`sso start: ${e.message}`);
@@ -416,9 +453,16 @@ ${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
         if (!role) {
           if (tok.body.refresh_token) await idpNow.revoke(tok.body.refresh_token);
           await S.audit(ctx, 'sso.no_access', null, null, { sub: c.sub });
-          return noAccess(ctx);
+          return noAccess(ctx, str(c.name));
         }
         if (!tok.body.refresh_token) return again('oneofficeautomation.com did not allow a lasting sign-in.');
+        const staff = isStaffClaims(c);
+        if (Number(pending.as_staff) && !staff) {
+          await idpNow.revoke(tok.body.refresh_token);
+          await S.audit(ctx, 'sso.staff_refused', null, null, { sub: c.sub, acr: c.acr ?? null, staff: c.ooa_staff === true });
+          return page(ctx, 'Employee sign-in refused', html`<p>${c.ooa_staff === true ? 'Employee sign-in needs two-step sign-in. Set it up on your oneofficeautomation.com account, then try again.' : 'This oneofficeautomation.com account is not an employee account.'}</p>
+<p><a class="btn" href="/signin?next=${encodeURIComponent(pending.next ?? '/')}">Customer or partner sign in</a></p>`, 403);
+        }
 
         // the person: by sub; on the first sign-in only, by the verified e-mail address
         const email = c.email.toLowerCase();
@@ -451,11 +495,11 @@ ${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
         await syncRoles(user, role, ctx.ip);
         await ctx.signIn(user.id);
         await db.insert('sso_sessions', {
-          session_id: ctx.session.id, kind: 'sso', sub: c.sub, sid: typeof c.sid === 'string' ? c.sid.slice(0, 100) : null,
+          session_id: ctx.session.id, kind: 'sso', sub: c.sub, sid: typeof c.sid === 'string' ? c.sid.slice(0, 100) : null, staff: staff ? 1 : 0, acr: typeof c.acr === 'string' ? c.acr.slice(0, 10) : null,
           refresh_sealed: seal(cfg.key, tok.body.refresh_token), id_token: tok.body.id_token, next_check_at: now(new Date(Date.now() + CHECK_MS)), created_at: now(),
         });
         await db.update('users', user.id, { last_login_at: now() });
-        await S.audit({ user, ip: ctx.ip }, 'user.signin', 'user', user.id, { method: 'ooa', acr: c.acr ?? null });
+        await S.audit({ user, ip: ctx.ip }, 'user.signin', 'user', user.id, { method: 'ooa', acr: c.acr ?? null, staff });
         res.redirect(303, user.status === 'pending' ? '/waiting' : safeNext(pending.next));
       });
 

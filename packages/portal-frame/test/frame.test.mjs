@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { renderFrame, treeFromMenu, currentHref, crumbsFor, initials } from '../frame.mjs';
+import { renderFrame, treeFromMenu, currentHref, crumbsFor, initials, railFromCookie } from '../frame.mjs';
 
 const MENU = [
   { href: '/customers', label: 'Customers', group: 'Customers' },
@@ -41,7 +41,7 @@ test('signed in: the person at the top, the menu, sign out with the CSRF token; 
   assert.match(h, /<span class="of-avatar" aria-hidden="true">A&lt;<\/span>/);
   assert.match(h, /Asha &lt;Rao&gt;/);
   assert.match(h, /Brightwater · Licence admin/);
-  assert.match(h, /<a class="of-item" href="\/requests" aria-current="page">Requests<\/a>/);
+  assert.match(h, /<a class="of-item" href="\/requests" title="Requests" aria-current="page"><svg[^>]*>.*?<\/svg><span class="of-label">Requests<\/span><\/a>/);
   assert.match(h, /name="_csrf" value="tok&quot;1"/);
   assert.match(h, /<main id="main">x<\/main>/);
   assert.ok(h.indexOf('of-user') < h.indexOf('of-portal'), 'the person comes before the portal name');
@@ -60,11 +60,16 @@ test('static sites: the person is read from the sign-in service', () => {
   assert.match(h, /href="\/_sso\/signout"/);
 });
 
-test('no links to another portal, no inline styles or scripts', () => {
+test('links to other portals only in More sites, no inline styles or scripts', () => {
   const h = renderFrame({ portal: 'Licenses', tree: treeFromMenu(MENU), user: { name: 'A' }, helpHref: '/help', logoSrc: '/static/brand/logo.svg',
     search: { action: '/search', name: 'q' } });
   const hosts = [...h.matchAll(/href="https?:\/\/([^/"]+)/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(hosts)], ['oneofficeautomation.com']);
+  // the only links to other portals are the More sites menu (all open in a new tab)
+  const outside = hosts.filter((x) => x !== 'oneofficeautomation.com');
+  const menu = h.slice(h.indexOf('of-sites'), h.indexOf('</details>', h.indexOf('of-sites')));
+  for (const x of outside) assert.ok(menu.includes(`https://${x}/`), x);
+  assert.equal(outside.length, 6, 'the six portals, once each (none ticked: no site given)');
+  assert.equal((menu.match(/target="_blank" rel="noopener"/g) ?? []).length, 7);
   assert.doesNotMatch(h, /\sstyle=|<script|\son[a-z]+=/i);
   assert.match(h, /Help for Licenses/);
   assert.match(h, /role="search"/);
@@ -74,4 +79,34 @@ test('the stylesheet keeps the measured colours', () => {
   const css = readFileSync(new URL('../frame.css', import.meta.url), 'utf8');
   for (const c of ['#1F2A5C', '#C9D3F2', '#8FB8FF', '#1F74C9']) assert.ok(css.includes(c), c);
   assert.equal(initials('asha rao'), 'AR');
+});
+
+test('More sites: all six, the current one ticked and kept in this tab, the main site last', () => {
+  const h = renderFrame({ portal: 'Docs', site: 'docs', user: { name: 'A' } });
+  const menu = h.slice(h.indexOf('of-sites'), h.indexOf('</details>', h.indexOf('of-sites')));
+  assert.deepEqual([...menu.matchAll(/role="menuitem"[^>]*>([^<]+)/g)].map((m) => m[1]), ['Docs', 'Downloads', 'Support', 'Store', 'Partners', 'Licences', 'oneofficeautomation.com']);
+  assert.match(menu, /href="\/" aria-current="page">Docs/);
+  assert.match(menu, /opens in a new tab/);
+});
+
+test('fold and full screen: drawn the way the cookie says, buttons for both', () => {
+  assert.equal(railFromCookie('a=1; ooa_rail=folded'), 'folded');
+  assert.equal(railFromCookie('ooa_rail=bad'), 'open');
+  const h = renderFrame({ portal: 'Store', user: { name: 'A' }, rail: 'folded' });
+  assert.match(h, /<div class="ooa-frame" data-rail="folded">/);
+  assert.match(h, /data-rail-toggle="folded" aria-pressed="true"/);
+  assert.match(h, /data-rail-toggle="hidden"/);
+  assert.match(h, /data-rail-set="open"/);
+});
+
+test('signed out: Register, Customer or partner sign in, Employee sign in, as the portal chooses', () => {
+  const h = renderFrame({ portal: 'Partners', user: null, signIn: [{ kind: 'register', href: '/r' }, { kind: 'customer', href: '/c' }, { kind: 'employee', href: '/e' }] });
+  assert.deepEqual([...h.matchAll(/data-kind="(\w+)">([^<]+)/g)].map((m) => `${m[1]}:${m[2]}`), ['register:Register', 'customer:Customer or partner sign in', 'employee:Employee sign in']);
+  const one = renderFrame({ portal: 'Partners', user: null, signIn: [{ kind: 'customer', href: '/c' }] });
+  assert.match(one, /<a class="of-signin" href="\/c">Sign in<\/a>/);
+});
+
+test('language menu: English, ticked, with ?lang= links', () => {
+  const h = renderFrame({ portal: 'Docs', user: { name: 'A' } });
+  assert.match(h, /aria-checked="true" href="\?lang=en" lang="en" data-lang="en">English/);
 });

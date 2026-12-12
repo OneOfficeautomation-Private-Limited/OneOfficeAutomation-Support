@@ -144,9 +144,9 @@ function browser() {
 }
 
 /** The whole sign-in for a person on the fake .com. Returns the browser and the callback answer. */
-async function signIn(sub, claims, { next = '/me', b = browser(), editCallback } = {}) {
+async function signIn(sub, claims, { next = '/me', b = browser(), editCallback, asStaff = false } = {}) {
   if (claims) idp.people.set(sub, claims);
-  const start = await b.go(`/signin?next=${encodeURIComponent(next)}`);
+  const start = await b.go(`/signin?next=${encodeURIComponent(next)}${asStaff ? '&as=staff' : ''}`);
   assert.equal(start.status, 303);
   const s2 = await b.go(start.location);
   assert.equal(s2.status, 303);
@@ -156,6 +156,7 @@ async function signIn(sub, claims, { next = '/me', b = browser(), editCallback }
   assert.equal(q.get('client_id'), CLIENT);
   assert.equal(q.get('code_challenge_method'), 'S256');
   assert.match(q.get('scope'), /ooa\.portals/);
+  assert.equal(q.get('acr_values'), asStaff ? 'mfa' : null);
   const code = b64u(randomBytes(16));
   idp.codes.set(code, { sub, challenge: q.get('code_challenge'), nonce: q.get('nonce'), redirect: q.get('redirect_uri') });
   const cb = new URL(q.get('redirect_uri'));
@@ -217,7 +218,10 @@ test('no access: no-access page with the request link, no session, refresh token
   const before = idp.revoked.length;
   const { b, done } = await signIn('sub-none', { email: `none${D}`, name: 'None', ooa_portals: [{ portal: 'support', role: 'admin' }] });
   assert.equal(done.status, 403);
-  assert.match(done.text, /account\/portals\?request=store/);
+  assert.match(done.text, /<form method="get" action="http:\/\/127\.0\.0\.1:\d+\/account\/portals"/);
+  assert.match(done.text, /name="request" value="store"/);
+  assert.match(done.text, /<textarea name="note"[^>]*required/);
+  assert.match(done.text, /Ask for access/);
   assert.equal(idp.revoked.length, before + 1);
   assert.equal(await userBy(`none${D}`), undefined);
   assert.equal((await b.go('/me')).status, 303);
@@ -397,4 +401,30 @@ test('the module uses only the core: no import of another module', () => {
   const src = readFileSync(new URL('../src/modules/sso.mjs', import.meta.url), 'utf8');
   const imports = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
   for (const i of imports) assert.ok(i.startsWith('node:') || /^\.\.\/(app|db|auth|html|ui)\.mjs$/.test(i), `sso.mjs imports ${i}`);
+});
+
+test('employee sign-in: asks .com for two steps; a customer account or one without two steps is refused', async () => {
+  const no = await signIn('sub-cust', member(`cust${D}`), { asStaff: true });
+  assert.equal(no.done.status, 403);
+  assert.match(no.done.text, /not an employee account/);
+  const noMfa = await signIn('sub-st1', member(`st1${D}`, { ooa_staff: true }), { asStaff: true });
+  assert.equal(noMfa.done.status, 403);
+  assert.match(noMfa.done.text, /needs two-step sign-in/);
+  const ok = await signIn('sub-st2', member(`st2${D}`, { ooa_staff: true, acr: 'mfa' }), { asStaff: true });
+  assert.equal(ok.done.status, 303);
+  assert.equal(Number((await db.get("SELECT staff FROM sso_sessions WHERE sub = 'sub-st2'")).staff), 1);
+});
+
+test('staff screens (SSO_STAFF_ONLY_ADMIN=on): a customer sign-in is refused, an employee sign-in opens them', async () => {
+  S.config.sso.staffOnlyAdmin = true;
+  try {
+    const cust = await signIn('sub-adm1', member(`adm1${D}`, { ooa_portals: [{ portal: 'store', role: 'admin' }] }));
+    const a = await cust.b.go('/admin');
+    assert.equal(a.status, 403);
+    assert.match(a.text, /Employee sign-in needed/);
+    assert.match(a.text, /as=staff/);
+    const emp = await signIn('sub-adm2', member(`adm2${D}`, { ooa_portals: [{ portal: 'store', role: 'admin' }], ooa_staff: true, acr: 'mfa' }), { asStaff: true });
+    const b = await emp.b.go('/admin');
+    assert.doesNotMatch(b.text, /Employee sign-in needed/);
+  } finally { S.config.sso.staffOnlyAdmin = false; }
 });
