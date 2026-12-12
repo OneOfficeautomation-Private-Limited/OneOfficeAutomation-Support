@@ -110,6 +110,12 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 .auth-aside h2 { font-size: 24px; }
 .auth-aside ul { padding-left: 20px; color: var(--ink-2); }
 .auth-aside li { margin-bottom: 6px; }
+.auth-choices { display: flex; flex-direction: column; gap: 10px; margin: 18px 0 14px; max-width: 340px; }
+.auth-choices .auth-btn { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; box-sizing: border-box; }
+.auth-choices .auth-btn .of-ico { width: 18px; height: 18px; }
+.auth-choices .of-btn-line, .auth-choices .of-btn-quiet { background: var(--white); color: var(--blue-dark); border: 1px solid var(--blue); }
+.auth-choices .of-btn-line:hover, .auth-choices .of-btn-quiet:hover { background: var(--tint); color: var(--blue-dark); }
+.auth-card > p:first-of-type { margin-bottom: 0; }
 .auth-providers { display: grid; gap: 8px; margin-bottom: 10px; }
 .auth-providers .btn { width: 100%; }
 .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 6px 0 14px; }

@@ -28,7 +28,7 @@ import { html, field } from '../html.mjs';
 import { render, str } from '../app.mjs';
 import { now, toDate, table } from '../db.mjs';
 import { checkPassword, rateLimiter, recordFailedLogin, isLocked, sha256, token } from '../auth.mjs';
-import { form, input, button, shot } from '../ui.mjs';
+import { form, input, button, shot, signInButtonsFor } from '../ui.mjs';
 
 const CHECK_MS = 14 * 60000; // use the refresh token at least every 15 minutes (contract section 4)
 const RETRY_MS = 60000; // while .com cannot be reached, try again after a minute
@@ -261,14 +261,19 @@ export function createSsoModule(o = {}) {
       /** The sign-in page of a private portal: a button to .com, and the portal's few words beside it. */
       const wall = (ctx, { status = 200, next = '/', note = '' } = {}) => {
         const p = S.config.site?.pitch ?? {};
+        const back = `/sso/start?next=${encodeURIComponent(next)}`;
+        const choices = [
+          { kind: 'register', href: `${cfg.issuer}/signup?continue=${encodeURIComponent(`${base}/signin?next=${encodeURIComponent(next)}`)}&portal=${cfg.portal}` },
+          { kind: 'customer', href: back },
+          { kind: 'employee', href: `${back}&as=staff` },
+        ];
+        ctx.signInOnPage = true; // the buttons are in the card; the rail only welcomes
         return render(ctx, {
           status, title: `Sign in to ${label}`,
           body: html`<div class="auth"><section class="card auth-card"><h1>Sign in to ${label}</h1>
-${note ? html`<p class="notice">${note}</p>` : ''}<p>${S.config.site?.name ?? label} is open to people with access. Sign in with your oneofficeautomation.com account.</p>
-<p class="auth-choices"><a class="btn" href="${cfg.issuer}/signup?continue=${encodeURIComponent(`${base}/signin?next=${encodeURIComponent(next)}`)}&portal=${cfg.portal}">Register</a>
-<a class="btn secondary" href="/sso/start?next=${encodeURIComponent(next)}">Customer or partner sign in</a>
-<a class="btn secondary" href="/sso/start?next=${encodeURIComponent(next)}&as=staff">Employee sign in</a></p>
-<p class="muted">One oneofficeautomation.com account works on every OneOfficeAutomation site. ${cfg.portalOpen ? '' : `After registering, ask for access to ${label}.`}</p></section>
+${note ? html`<p class="notice">${note}</p>` : ''}<p>Use your oneofficeautomation.com account. One account works on every OneOfficeAutomation site.</p>
+<div class="auth-choices">${signInButtonsFor(ctx, choices)}</div>
+${cfg.portalOpen ? '' : html`<p class="muted">New here? Register, then ask for access to ${label}.</p>`}</section>
 <aside class="auth-aside">${p.title ? html`<h2>${p.title}</h2>` : ''}${p.text ? html`<p class="lead">${p.text}</p>` : ''}${p.points?.length ? html`<ul>${p.points.map((x) => html`<li>${x}</li>`)}</ul>` : ''}
 ${p.shot ? shot(ctx, p.shot, p.alt ?? '') : ''}</aside></div>`,
         });

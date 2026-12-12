@@ -2,6 +2,8 @@
 // parts (icons, tiles, hero bands, breadcrumbs, search box, screenshots, empty states).
 import { html, raw, select, esc } from './html.mjs';
 import { showTime } from './time.mjs';
+import { signInButtons } from '@ooa-portals/portal-frame/frame.mjs';
+import { frameWords } from './frame.mjs';
 
 /** A table: cols [{ label, cell(row) }], with a message when there are no rows. */
 export function table(rows, cols, { empty = 'Nothing here yet.' } = {}) {
@@ -137,3 +139,9 @@ export function shot(ctx, name, alt, caption) {
 
 /** An empty state: icon, a line, an optional action. */
 export const emptyState = (text, { ic = 'inbox', action = '' } = {}) => html`<div class="empty">${icon(ic)}<p>${text}</p>${action}</div>`;
+
+/** Register / Customer or partner sign in / Employee sign in, with their icons, for a sign-in page's card
+ *  (choices: [{ kind, href }]). The frame then only welcomes in the rail (ctx.signInOnPage), so they show once. */
+export function signInButtonsFor(ctx, choices) {
+  return raw(signInButtons(choices, frameWords(ctx), 'btn auth-btn'));
+}

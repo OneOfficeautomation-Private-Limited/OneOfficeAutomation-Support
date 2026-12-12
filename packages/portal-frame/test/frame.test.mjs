@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { renderFrame, treeFromMenu, currentHref, crumbsFor, initials, railFromCookie } from '../frame.mjs';
+import { renderFrame, signInButtons, treeFromMenu, currentHref, crumbsFor, initials, railFromCookie } from '../frame.mjs';
 
 const MENU = [
   { href: '/customers', label: 'Customers', group: 'Customers' },
@@ -50,7 +50,7 @@ test('signed in: the person at the top, the menu, sign out with the CSRF token; 
 
 test('signed out: a Sign in button where the person would be, no Sign out', () => {
   const h = renderFrame({ portal: 'Store', tree: treeFromMenu([]), user: null, signInHref: '/signin?next=%2Fitems' });
-  assert.match(h, /<a class="of-signin" href="\/signin\?next=%2Fitems">Sign in<\/a>/);
+  assert.match(h, /<a class="of-signin" href="\/signin\?next=%2Fitems"><svg[^>]*>.*?<\/svg><span class="of-label">Sign in<\/span><\/a>/);
   assert.doesNotMatch(h, /Sign out/);
 });
 
@@ -101,9 +101,23 @@ test('fold and full screen: drawn the way the cookie says, buttons for both', ()
 
 test('signed out: Register, Customer or partner sign in, Employee sign in, as the portal chooses', () => {
   const h = renderFrame({ portal: 'Partners', user: null, signIn: [{ kind: 'register', href: '/r' }, { kind: 'customer', href: '/c' }, { kind: 'employee', href: '/e' }] });
-  assert.deepEqual([...h.matchAll(/data-kind="(\w+)">([^<]+)/g)].map((m) => `${m[1]}:${m[2]}`), ['register:Register', 'customer:Customer or partner sign in', 'employee:Employee sign in']);
+  assert.deepEqual([...h.matchAll(/data-kind="(\w+)"><svg[^>]*>.*?<\/svg><span>([^<]+)/g)].map((m) => `${m[1]}:${m[2]}`), ['register:Register', 'customer:Customer or partner sign in', 'employee:Employee sign in']);
   const one = renderFrame({ portal: 'Partners', user: null, signIn: [{ kind: 'customer', href: '/c' }] });
-  assert.match(one, /<a class="of-signin" href="\/c">Sign in<\/a>/);
+  assert.match(one, /<a class="of-signin" href="\/c">.*Sign in<\/span><\/a>/);
+});
+
+test('sign-in page: the buttons only once (in the page), the rail only welcomes; each button has its icon', () => {
+  const choices = [{ kind: 'register', href: '/r' }, { kind: 'customer', href: '/c' }, { kind: 'employee', href: '/e' }];
+  const h = renderFrame({ portal: 'Partners', user: null, signIn: choices, signInOnPage: true, content: `<main>${signInButtons(choices)}</main>` });
+  assert.equal([...h.matchAll(/data-kind="register"/g)].length, 1);
+  assert.match(h, /of-welcome-short[^]*Welcome to Partners/);
+  assert.equal([...signInButtons(choices).matchAll(/<svg/g)].length, 3);
+});
+
+test('a fold button beside the portal name, and full screen at the right of the strip', () => {
+  const h = renderFrame({ portal: 'Store', user: { name: 'A' }, rail: 'folded' });
+  assert.match(h, /class="of-icon-btn of-collapse" data-rail-toggle="folded" aria-pressed="true"/);
+  assert.match(h, /<button type="button" class="of-icon-btn of-full"[^]*<\/div>\s*$/m);
 });
 
 test('language menu: English, ticked, with ?lang= links', () => {

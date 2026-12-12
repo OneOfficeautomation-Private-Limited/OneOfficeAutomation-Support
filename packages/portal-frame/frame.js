@@ -29,12 +29,14 @@
     function showRail(state) {
       if (!frame) return;
       frame.setAttribute('data-rail', state);
-      var fold = document.querySelector('.of-fold');
-      if (fold) {
+      // Fold menu at the bottom and the ‹ button beside the portal's name
+      Array.prototype.forEach.call(document.querySelectorAll('[data-rail-toggle="folded"]'), function (fold) {
         fold.setAttribute('aria-pressed', state === 'folded' ? 'true' : 'false');
+        var text = fold.getAttribute(state === 'folded' ? 'data-label-on' : 'data-label-off');
         var label = fold.querySelector('.of-label');
-        if (label) label.textContent = fold.getAttribute(state === 'folded' ? 'data-label-on' : 'data-label-off');
-      }
+        if (label) label.textContent = text;
+        else if (text) { fold.setAttribute('aria-label', text); fold.setAttribute('title', text); }
+      });
       var full = document.querySelector('.of-full');
       if (full) full.setAttribute('aria-pressed', state === 'hidden' ? 'true' : 'false');
     }

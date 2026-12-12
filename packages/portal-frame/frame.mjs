@@ -76,7 +76,7 @@ export function crumbsFor(tree, path, { portal, home = '/', title } = {}) {
   return out;
 }
 
-const icon = (d) => `<svg class="of-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const icon = (d) => `<svg class="of-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 /** Icons a tree entry can name (menu entry `icon`), so the folded rail still shows something for each entry. */
 export const ICON = {
@@ -123,6 +123,10 @@ export const ICON = {
   inbox: '<path d="M3 13l3-8h12l3 8v6H3z"></path><path d="M3 13h5l1 2h6l1-2h5"></path>',
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path>',
   dot: '<circle cx="12" cy="12" r="3"></circle>',
+  user: '<circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path>',
+  userPlus: '<circle cx="10" cy="8" r="4"></circle><path d="M3 21c0-4 3-6 7-6 1.5 0 2.9.3 4 .8M19 14v6M16 17h6"></path>',
+  signin: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"></path>',
+  badge: '<rect x="4" y="3" width="16" height="18" rx="2"></rect><circle cx="12" cy="10" r="3"></circle><path d="M8 17c1-2 2.5-3 4-3s3 1 4 3M10 3v2h4V3"></path>',
 };
 
 /**
@@ -141,6 +145,7 @@ export const ICON = {
  *   signOut: { action, csrf } | { href },  a POST form (with a CSRF token) or a link
  *   signIn: [{ kind, href }],              signed out: 'register' | 'customer' | 'employee', in that order; the portal's
  *                                          settings choose which (signInHref alone = one Sign in button, as before)
+ *   signInOnPage: true,                    the page itself shows the sign-in buttons (signInButtons): the rail only welcomes
  *   helpHref: '/help',                     Help for this portal (left out when empty)
  *   search: { action, name, label, value } a search box in the strip (left out when empty)
  *   actions: '<a class="btn" …>…</a>',    trusted HTML for the strip's right side (the page's main button)
@@ -168,18 +173,20 @@ export function renderFrame(f) {
     if (so.action) return `<form class="of-form" method="post" action="${esc(so.action)}"><input type="hidden" name="_csrf" value="${esc(so.csrf ?? '')}"><button type="submit" class="${cls}">${inner}</button></form>`;
     return `<a class="${cls}" href="${esc(so.href ?? '/signout')}">${inner}</a>`;
   };
+  const rail = ['open', 'folded', 'hidden'].includes(f.rail) ? f.rail : 'open';
   const u = f.user;
   const signedIn = Boolean(u || f.userFrom);
-  const SIGNIN = { register: ['frame.register', 'of-btn-primary'], customer: ['frame.customerSignIn', 'of-btn-line'], employee: ['frame.employeeSignIn', 'of-btn-quiet'] };
   const options = (f.signIn ?? (f.signInHref ? [{ kind: 'customer', href: f.signInHref }] : [])).filter((o) => SIGNIN[o.kind] && o.href);
   const who = signedIn
     ? `<details class="of-user"${f.userFrom && !u ? ` data-me="${esc(f.userFrom)}"` : ''}>
 <summary aria-label="${esc(t('frame.account'))}"><span class="of-avatar" aria-hidden="true">${esc(u ? initials(u.name) : '')}</span><span class="of-who"><strong class="of-name">${esc(u ? u.name : t('frame.signedIn'))}</strong><span class="of-detail">${esc(u?.detail ?? '')}</span></span>${icon(ICON.caret)}</summary>
-<div class="of-user-menu">${f.accountHref ? `<a href="${esc(f.accountHref)}">${esc(t('frame.myAccount'))}</a>` : ''}${signOutCtl('of-link', esc(t('frame.signOut')))}</div>
+<div class="of-user-menu">${f.accountHref ? `<a href="${esc(f.accountHref)}">${icon(ICON.user)}<span>${esc(t('frame.myAccount'))}</span></a>` : ''}${signOutCtl('of-link', `${icon(ICON.out)}<span>${esc(t('frame.signOut'))}</span>`)}</div>
 </details>`
-    : (options.length > 1
-      ? `<div class="of-welcome"><strong>${esc(t('frame.welcome', { portal }))}</strong>${options.map((o) => `<a class="of-btn ${SIGNIN[o.kind][1]}" href="${esc(o.href)}" data-kind="${esc(o.kind)}">${esc(t(SIGNIN[o.kind][0]))}</a>`).join('')}<span class="of-note">${esc(t('frame.oneAccount'))}</span></div>`
-      : `<a class="of-signin" href="${esc(options[0]?.href ?? f.signInHref ?? '/signin')}">${esc(t('frame.signIn'))}</a>`);
+    : (f.signInOnPage
+      ? `<div class="of-welcome of-welcome-short">${icon(ICON.user)}<strong>${esc(t('frame.welcome', { portal }))}</strong></div>`
+      : options.length > 1
+        ? `<div class="of-welcome"><strong>${esc(t('frame.welcome', { portal }))}</strong>${signInButtons(options, t, 'of-btn')}<span class="of-note">${esc(t('frame.oneAccount'))}</span></div>`
+        : `<a class="of-signin" href="${esc(options[0]?.href ?? f.signInHref ?? '/signin')}">${icon(ICON.signin)}<span class="of-label">${esc(t('frame.signIn'))}</span></a>`);
 
   const sites = `<details class="of-pop of-sites"><summary class="of-icon-btn" aria-label="${esc(t('frame.moreSites'))}" title="${esc(t('frame.moreSites'))}">${icon(ICON.sites)}</summary>
 <div class="of-pop-menu" role="menu" aria-label="${esc(t('frame.moreSites'))}"><div class="of-pop-title">${esc(t('frame.moreSites'))}</div>${SITES.map((s) => (s.key === f.site
@@ -203,12 +210,11 @@ ${f.actions ? `<div class="of-actions">${f.actions}</div>` : ''}
 <button type="button" class="of-icon-btn of-full" data-rail-toggle="hidden" aria-pressed="${f.rail === 'hidden'}" aria-label="${esc(t('frame.fullScreen'))}" title="${esc(t('frame.fullScreen'))}">${icon(ICON.full)}</button>
 </div>`;
 
-  const rail = ['open', 'folded', 'hidden'].includes(f.rail) ? f.rail : 'open';
   return `<a class="of-skip" href="#main">${esc(t('frame.skip'))}</a>
 <div class="ooa-frame" data-rail="${rail}">
 <aside class="of-rail" aria-label="${esc(portal)}">
 <div class="of-top">${who}<button type="button" class="of-menu-btn" aria-controls="of-nav" aria-expanded="false" aria-label="${esc(t('frame.menu'))}">${icon(ICON.menu)}</button></div>
-<div class="of-portal-row"><a class="of-portal" href="${esc(home)}" title="${esc(portal)}">${icon(ICON.portal)}<span class="of-label">${esc(portal)}</span></a>${sites}</div>
+<div class="of-portal-row"><a class="of-portal" href="${esc(home)}" title="${esc(portal)}">${icon(ICON.portal)}<span class="of-label">${esc(portal)}</span></a>${sites}<button type="button" class="of-icon-btn of-collapse" data-rail-toggle="folded" aria-pressed="${rail === 'folded'}" aria-label="${esc(t('frame.fold'))}" title="${esc(t('frame.fold'))}" data-label-on="${esc(t('frame.unfold'))}" data-label-off="${esc(t('frame.fold'))}">${icon(ICON.fold)}</button></div>
 <div class="of-nav" id="of-nav">
 <nav class="of-tree" aria-label="${esc(portal)}">${treeHtml}</nav>
 <div class="of-foot">
@@ -225,6 +231,18 @@ ${strip}
 ${f.content ?? ''}
 </div>
 </div>`;
+}
+
+const SIGNIN = {
+  register: ['frame.register', 'of-btn-primary', 'userPlus'],
+  customer: ['frame.customerSignIn', 'of-btn-line', 'signin'],
+  employee: ['frame.employeeSignIn', 'of-btn-quiet', 'badge'],
+};
+/** The sign-in buttons (Register / Customer or partner sign in / Employee sign in), each with its icon. The rail uses
+ *  them, and a sign-in page shows them in its card (with signInOnPage, so they are not shown twice). cls: the class
+ *  every button gets; the kind adds of-btn-primary | of-btn-line | of-btn-quiet. */
+export function signInButtons(options, t = makeT('en'), cls = 'of-btn') {
+  return (options ?? []).filter((o) => SIGNIN[o.kind] && o.href).map((o) => `<a class="${esc(cls)} ${SIGNIN[o.kind][1]}" href="${esc(o.href)}" data-kind="${esc(o.kind)}">${icon(ICON[SIGNIN[o.kind][2]])}<span>${esc(t(SIGNIN[o.kind][0]))}</span></a>`).join('');
 }
 
 /** The ooa_rail cookie's value from a Cookie header ('open' when not set). */

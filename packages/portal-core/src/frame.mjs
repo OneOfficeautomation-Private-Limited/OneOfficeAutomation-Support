@@ -70,6 +70,7 @@ export function framePage(ctx, { title, content, next = '', actions = '' }) {
     accountHref: sso?.enabled ? `${sso.issuer}/account` : '/me',
     signOut: { action: '/signout', csrf: ctx.csrf ?? '' },
     signIn: signInChoices(S, next),
+    signInOnPage: Boolean(ctx.signInOnPage),
     helpHref: site.helpHref ?? '',
     search: site.search ? { ...site.search, value: String([].concat(ctx.query?.[site.search.name ?? 'q'] ?? '')[0] ?? '') } : null,
     actions,
