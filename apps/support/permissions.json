@@ -1,0 +1,540 @@
+{
+  "roles": [
+    {
+      "code": "customer_user",
+      "name": "Customer user",
+      "shared": "member",
+      "grants": {
+        "orgs.view": "company",
+        "tickets.view": "company",
+        "tickets.create": "company",
+        "tickets.reply": "company",
+        "tickets.close": "company",
+        "tickets.mgmt": "company"
+      }
+    },
+    {
+      "code": "partner_user",
+      "name": "Partner user",
+      "shared": "member",
+      "grants": {
+        "orgs.view": "partner",
+        "tickets.view": "partner",
+        "tickets.create": "partner",
+        "tickets.reply": "partner",
+        "tickets.close": "partner",
+        "tickets.mgmt": "partner"
+      }
+    },
+    {
+      "code": "partner_admin",
+      "name": "Partner administrator",
+      "shared": "partner_admin",
+      "grants": {
+        "users.manage": "partner",
+        "orgs.view": "partner",
+        "orgs.manage": "partner",
+        "tickets.view": "partner",
+        "tickets.create": "partner",
+        "tickets.reply": "partner",
+        "tickets.close": "partner",
+        "tickets.mgmt": "partner",
+        "reports.view": "partner",
+        "api.keys": "all"
+      }
+    },
+    {
+      "code": "l1_agent",
+      "name": "L1 agent",
+      "shared": "staff",
+      "grants": {
+        "orgs.view": "all",
+        "staff.view": "all",
+        "tickets.view": "region",
+        "tickets.create": "all",
+        "tickets.reply": "region",
+        "tickets.internal": "region",
+        "tickets.note": "region",
+        "tickets.edit": "region",
+        "tickets.assign": "own",
+        "tickets.close": "region",
+        "tickets.merge": "region",
+        "tickets.escalate": "region"
+      }
+    },
+    {
+      "code": "l2_engineer",
+      "name": "L2 engineer",
+      "shared": "staff",
+      "grants": {
+        "orgs.view": "all",
+        "staff.view": "all",
+        "tickets.view": "region",
+        "tickets.create": "all",
+        "tickets.reply": "region",
+        "tickets.internal": "region",
+        "tickets.note": "region",
+        "tickets.edit": "region",
+        "tickets.assign": "own",
+        "tickets.close": "region",
+        "tickets.merge": "region",
+        "tickets.escalate": "region"
+      }
+    },
+    {
+      "code": "l3_engineer",
+      "name": "L3 engineer",
+      "shared": "staff",
+      "grants": {
+        "orgs.view": "all",
+        "staff.view": "all",
+        "tickets.view": "all",
+        "tickets.create": "all",
+        "tickets.reply": "all",
+        "tickets.internal": "all",
+        "tickets.note": "all",
+        "tickets.edit": "all",
+        "tickets.assign": "own",
+        "tickets.close": "all",
+        "tickets.merge": "all",
+        "tickets.escalate": "all"
+      }
+    },
+    {
+      "code": "support_manager",
+      "name": "Support manager",
+      "shared": "staff",
+      "grants": {
+        "users.approve": "all",
+        "users.manage": "all",
+        "admin.lists": "all",
+        "audit.view": "all",
+        "mail.manage": "all",
+        "orgs.view": "all",
+        "orgs.manage": "all",
+        "plans.manage": "all",
+        "teams.manage": "all",
+        "staff.view": "all",
+        "tickets.view": "all",
+        "tickets.create": "all",
+        "tickets.reply": "all",
+        "tickets.internal": "all",
+        "tickets.note": "all",
+        "tickets.edit": "all",
+        "tickets.assign": "all",
+        "tickets.close": "all",
+        "tickets.merge": "all",
+        "fields.manage": "all",
+        "routing.manage": "all",
+        "sla.manage": "all",
+        "tickets.escalate": "all",
+        "tickets.mgmt_clear": "all",
+        "macros.manage": "all",
+        "reports.view": "all",
+        "api.keys": "all"
+      }
+    },
+    {
+      "code": "team_lead",
+      "name": "Team lead",
+      "shared": "staff",
+      "grants": {
+        "orgs.view": "all",
+        "staff.view": "all",
+        "tickets.view": "region",
+        "tickets.create": "all",
+        "tickets.reply": "region",
+        "tickets.internal": "region",
+        "tickets.note": "region",
+        "tickets.edit": "region",
+        "tickets.assign": "region",
+        "tickets.close": "region",
+        "tickets.merge": "region",
+        "tickets.escalate": "region",
+        "tickets.mgmt_clear": "region",
+        "macros.manage": "all",
+        "reports.view": "region"
+      }
+    },
+    {
+      "code": "admin",
+      "name": "Administrator",
+      "shared": "portal_admin",
+      "grants": {
+        "users.approve": "all",
+        "users.manage": "all",
+        "geo.manage": "all",
+        "orgs.view": "all",
+        "orgs.manage": "all",
+        "plans.manage": "all",
+        "teams.manage": "all",
+        "staff.view": "all",
+        "tickets.view": "all",
+        "tickets.create": "all",
+        "tickets.reply": "all",
+        "tickets.internal": "all",
+        "tickets.note": "all",
+        "tickets.edit": "all",
+        "tickets.assign": "all",
+        "tickets.close": "all",
+        "tickets.merge": "all",
+        "fields.manage": "all",
+        "routing.manage": "all",
+        "sla.manage": "all",
+        "tickets.escalate": "all",
+        "tickets.mgmt_clear": "all",
+        "macros.manage": "all",
+        "reports.view": "all",
+        "api.keys": "all",
+        "webhooks.manage": "all",
+        "privacy.manage": "all",
+        "admin.settings": "all",
+        "admin.lists": "all",
+        "admin.roles": "all",
+        "admin.modules": "all",
+        "audit.view": "all",
+        "mail.manage": "all",
+        "access.view": "all"
+      }
+    },
+    {
+      "code": "auditor",
+      "name": "Auditor",
+      "shared": "",
+      "grants": {
+        "audit.view": "all",
+        "orgs.view": "all",
+        "staff.view": "all",
+        "tickets.view": "all",
+        "tickets.internal": "all",
+        "reports.view": "all"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "key": "api.keys",
+      "label": "Make API keys for themselves",
+      "group": "API",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "webhooks.manage",
+      "label": "Change webhooks",
+      "group": "API",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "orgs.manage",
+      "label": "Add and change organisations (partners: their customers)",
+      "group": "Organisations",
+      "scopes": [
+        "partner",
+        "all"
+      ]
+    },
+    {
+      "key": "orgs.view",
+      "label": "See organisations and their people",
+      "group": "Organisations",
+      "scopes": [
+        "company",
+        "partner",
+        "all"
+      ]
+    },
+    {
+      "key": "staff.view",
+      "label": "See the staff list",
+      "group": "People",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "users.approve",
+      "label": "Approve sign-ups and place people in organisations",
+      "group": "People",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "users.manage",
+      "label": "Add, change and switch off people, give roles",
+      "group": "People",
+      "scopes": [
+        "company",
+        "partner",
+        "all"
+      ]
+    },
+    {
+      "key": "reports.view",
+      "label": "See reports and export tickets",
+      "group": "Reports",
+      "scopes": [
+        "company",
+        "partner",
+        "team",
+        "region",
+        "all"
+      ]
+    },
+    {
+      "key": "access.view",
+      "label": "See who has access and the permission table",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "admin.lists",
+      "label": "Change lists",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "admin.modules",
+      "label": "Switch parts on and off",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "admin.roles",
+      "label": "Change roles and permissions",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "admin.settings",
+      "label": "Change settings",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "audit.view",
+      "label": "Read the audit log",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "fields.manage",
+      "label": "Change custom ticket fields",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "geo.manage",
+      "label": "Change regions, centres, working hours and holidays",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "macros.manage",
+      "label": "Change standard answers",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "mail.manage",
+      "label": "Change mail texts, see the outbox",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "plans.manage",
+      "label": "Change support plans",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "privacy.manage",
+      "label": "Export and remove a person's data; data keeping",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "routing.manage",
+      "label": "Change routing rules",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "sla.manage",
+      "label": "Change response targets",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "teams.manage",
+      "label": "Change levels, teams and their members",
+      "group": "Setup",
+      "scopes": [
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.assign",
+      "label": "Assign tickets to teams and people",
+      "group": "Tickets",
+      "scopes": [
+        "own",
+        "team",
+        "region",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.close",
+      "label": "Resolve and close tickets",
+      "group": "Tickets",
+      "scopes": [
+        "own",
+        "company",
+        "partner",
+        "team",
+        "region",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.create",
+      "label": "Raise tickets",
+      "group": "Tickets",
+      "scopes": [
+        "company",
+        "partner",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.edit",
+      "label": "Change type, area, priority, tags and fields",
+      "group": "Tickets",
+      "scopes": [
+        "team",
+        "region",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.escalate",
+      "label": "Escalate tickets to another level",
+      "group": "Tickets",
+      "scopes": [
+        "own",
+        "team",
+        "region",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.internal",
+      "label": "See internal notes and staff fields",
+      "group": "Tickets",
+      "scopes": [
+        "team",
+        "region",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.merge",
+      "label": "Merge and link tickets",
+      "group": "Tickets",
+      "scopes": [
+        "team",
+        "region",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.mgmt",
+      "label": "Ask for management escalation",
+      "group": "Tickets",
+      "scopes": [
+        "own",
+        "company",
+        "partner",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.mgmt_clear",
+      "label": "Close a management escalation",
+      "group": "Tickets",
+      "scopes": [
+        "region",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.note",
+      "label": "Write internal notes",
+      "group": "Tickets",
+      "scopes": [
+        "team",
+        "region",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.reply",
+      "label": "Reply on tickets",
+      "group": "Tickets",
+      "scopes": [
+        "own",
+        "company",
+        "partner",
+        "team",
+        "region",
+        "all"
+      ]
+    },
+    {
+      "key": "tickets.view",
+      "label": "See tickets",
+      "group": "Tickets",
+      "scopes": [
+        "own",
+        "company",
+        "partner",
+        "team",
+        "region",
+        "all"
+      ]
+    }
+  ]
+}

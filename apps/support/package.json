@@ -11,7 +11,8 @@
     "start": "node src/server.mjs",
     "dev": "node src/server.mjs --dev",
     "seed:sample": "node scripts/seed-sample.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "permissions": "node scripts/write-permissions.mjs"
   },
   "dependencies": {
     "@ooa-portals/portal-core": "0.1.0",
