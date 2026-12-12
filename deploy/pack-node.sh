@@ -41,7 +41,7 @@ cp -r packages/portal-core/package.json packages/portal-core/src packages/portal
 # the shared page frame (packages/portal-frame), which the core imports
 FRAME="node_modules/@ooa-portals/portal-frame"
 mkdir -p "$OUT/$FRAME"
-cp packages/portal-frame/package.json packages/portal-frame/frame.mjs packages/portal-frame/frame.css packages/portal-frame/frame.js "$OUT/$FRAME/"
+cp -r packages/portal-frame/package.json packages/portal-frame/*.mjs packages/portal-frame/*.css packages/portal-frame/*.js packages/portal-frame/text "$OUT/$FRAME/"   # every file the frame exports (frame, kit, text, roles, sites)
 if [ -d packages/portal-core/node_modules ]; then
   # the core's own packages (for example Express 5 while the docs site keeps Express 4 at the top) stay beside it
   find packages/portal-core/node_modules -maxdepth 2 -type l -delete
