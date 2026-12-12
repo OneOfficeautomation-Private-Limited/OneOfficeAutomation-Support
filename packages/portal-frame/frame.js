@@ -26,10 +26,9 @@
     }
 
     // fold (icons only) and full screen (no rail); Escape leaves full screen
-    function setRail(state) {
+    function showRail(state) {
       if (!frame) return;
       frame.setAttribute('data-rail', state);
-      remember('ooa_rail', state);
       var fold = document.querySelector('.of-fold');
       if (fold) {
         fold.setAttribute('aria-pressed', state === 'folded' ? 'true' : 'false');
@@ -39,6 +38,15 @@
       var full = document.querySelector('.of-full');
       if (full) full.setAttribute('aria-pressed', state === 'hidden' ? 'true' : 'false');
     }
+    function setRail(state) {
+      if (!frame) return;
+      showRail(state);
+      remember('ooa_rail', state);
+    }
+    // static sites (docs, downloads) are drawn 'open': show the rail the way the person left it on any subdomain.
+    // A server-drawn page already matches the cookie, so this changes nothing there.
+    var saved = /(?:^|;\s*)ooa_rail=(open|folded|hidden)/.exec(document.cookie || '');
+    if (frame && saved && frame.getAttribute('data-rail') !== saved[1]) showRail(saved[1]);
     document.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-rail-toggle],[data-rail-set]');
       if (!t || !frame) return;
