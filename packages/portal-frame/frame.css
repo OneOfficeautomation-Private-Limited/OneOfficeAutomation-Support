@@ -14,7 +14,7 @@
 .of-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* the rail */
-.of-rail { flex: 0 0 252px; width: 252px; background: var(--of-rail); color: var(--of-rail-text); display: flex; flex-direction: column;
+.of-rail { flex: 0 0 var(--of-rail-w, 252px); width: var(--of-rail-w, 252px); background: var(--of-rail); color: var(--of-rail-text); display: flex; flex-direction: column;
   gap: 4px; padding: 12px 10px; position: sticky; top: 0; height: 100vh; overflow: visible; box-sizing: border-box; font-size: 14px; line-height: 1.4; z-index: 40; }
 .of-rail a { color: var(--of-rail-text); text-decoration: none; }
 .of-rail a:hover { color: #fff; }
@@ -67,12 +67,18 @@
 
 /* the bottom of the rail */
 .of-foot { border-top: 1px solid var(--of-rail-line); padding-top: 8px; display: flex; flex-direction: column; gap: 2px; }
-/* the rail's edge: a round fold / open button on the line between the rail and the page */
-.of-edge { position: absolute; right: -12px; top: 118px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--of-line); background: #fff;
+/* the rail's edge: one round fold / open button, half way down the line between the rail and the page */
+.of-edge { position: absolute; right: -12px; top: 50%; margin-top: -12px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--of-line); background: #fff;
   color: var(--of-rail); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; z-index: 5;
   box-shadow: 0 2px 6px rgba(20, 28, 70, .18); }
 .of-edge .of-ico { width: 14px; height: 14px; stroke-width: 3; }
 .of-edge:hover, .of-edge:focus-visible { background: #EEF2FC; border-color: var(--of-blue); }
+/* the line itself: drag it to make the rail wider or narrower (frame.js; the width is --of-rail-w, kept in ooa_rail_w) */
+.of-resize { position: absolute; top: 0; bottom: 0; right: -5px; width: 10px; cursor: col-resize; z-index: 4; touch-action: none; }
+.of-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background .12s; }
+.of-resize:hover::after, .of-resize:focus-visible::after, .of-resizing .of-resize::after { background: var(--of-blue); }
+.of-rail .of-resize:focus-visible { outline: none; }
+.of-resizing, .of-resizing * { cursor: col-resize !important; user-select: none; }
 
 /* the page footer */
 .of-footer { margin-top: auto; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
@@ -153,6 +159,7 @@
   .ooa-frame[data-rail="folded"] .of-group-title, .ooa-frame[data-rail="folded"] .of-welcome strong,
   .ooa-frame[data-rail="folded"] .of-note { display: none; }
   .ooa-frame[data-rail="folded"] .of-user > summary { padding: 4px; justify-content: center; }
+  .ooa-frame[data-rail="folded"] .of-user > summary > .of-ico { display: none; }
   .ooa-frame[data-rail="folded"] .of-user-menu, .ooa-frame[data-rail="folded"] .of-pop-menu { left: calc(100% + 18px); right: auto; width: 240px; }
   .ooa-frame[data-rail="folded"] .of-user-menu { top: 0; }
   .ooa-frame[data-rail="folded"] .of-pop-up { top: auto; bottom: 0; }
@@ -160,7 +167,6 @@
   .ooa-frame[data-rail="folded"] .of-item { justify-content: center; padding: 0; width: 40px; }
   .ooa-frame[data-rail="folded"] .of-list { margin: 0; padding: 0; border: 0; }
   .ooa-frame[data-rail="folded"] .of-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--of-rail-line); }
-  .ooa-frame[data-rail="folded"] .of-fold .of-ico { transform: scaleX(-1); }
   .ooa-frame[data-rail="folded"] .of-welcome { padding: 4px; background: none; border: 0; }
   .ooa-frame[data-rail="folded"] .of-btn { width: 40px; padding: 0; }
   .ooa-frame[data-rail="folded"] .of-btn span, .ooa-frame[data-rail="folded"] .of-signin .of-label { display: none; }
@@ -177,7 +183,7 @@
   .ooa-frame { display: block; min-height: 0; }
   .of-rail { position: static; width: auto; height: auto; overflow: visible; padding: 8px; }
   .of-menu-btn { display: inline-flex; }
-  .of-full, .of-fold, .of-edge { display: none; }
+  .of-full, .of-edge, .of-resize { display: none; }
   .of-rail { z-index: auto; }
   .of-tree { overflow: visible; }
   .of-sites .of-pop-menu { left: auto; right: 0; top: calc(100% + 4px); }

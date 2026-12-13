@@ -13,8 +13,14 @@ One frame for docs., downloads., support., store., partners. and licenses. (look
 current one ticked, then oneofficeautomation.com; the others open in a new tab). Page text never links across portals.
 
 Since 12 Dec 2026 (enterprise batch) the rail also has:
-- **Fold menu** (icons only, 60 px) and **Full screen** (in the strip; no rail, a "Show menu" button, Escape leaves it).
+- **Fold** (icons only, 60 px): one round button half way down the rail's edge (since 13 Dec 2026; the "Fold menu"
+  entry at the bottom is gone). **Full screen** (in the strip; no rail, a "Show menu" button, Escape leaves it).
   The choice is kept in the `ooa_rail` cookie on `.oneofficeautomation.com`, so every subdomain opens the same way.
+- **Menu width** (since 13 Dec 2026): drag the line between the rail and the page, 180 to 400 px (`RAIL_WIDTH` in
+  frame.mjs; frame.js has the same numbers). Drag it far left (under 120 px) to fold, and out again to open;
+  double-click for the normal 252 px; with the keyboard, the arrow keys move it 16 px, Enter folds or opens. The width
+  is the CSS property `--of-rail-w`, kept in the `ooa_rail_w` cookie for every subdomain; frame.js sets it in
+  `<head>`, before the page is drawn. `railWidthFromCookie(cookie)` reads it on a server.
 - **Language** (English only today). Words come from `text/<lang>.json` through `makeT` (text.mjs); add a language by
   adding its file and its line in `LANGUAGES`. A test fails when a language file misses a key, or when frame.mjs or
   kit.mjs holds English of its own.

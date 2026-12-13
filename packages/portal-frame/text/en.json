@@ -17,6 +17,8 @@
   "frame.languageNote": "Dates and numbers follow your language and country.",
   "frame.fold": "Fold menu",
   "frame.unfold": "Open menu",
+  "frame.resize": "Menu width",
+  "frame.resizeTip": "Drag to make the menu wider or narrower; double-click for the normal width",
   "frame.fullScreen": "Full screen",
   "frame.leaveFullScreen": "Leave full screen",
   "frame.showMenu": "Show menu",
