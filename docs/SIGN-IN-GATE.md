@@ -1,9 +1,13 @@
 # Owner-only sign-in for the portals: plan and handover (8 Dec 2026)
 
-**Status (8 Dec, evening): built and tested, nothing deployed.** Branch `gate/owner-sign-in` in each of the four repos
-(OneOfficeAutomation-Docs, -Downloads, -Support and -Store) holds the same `deploy/vps/gate/`, the deploy step, the CI
-job and this file. The CI test with a real nginx 1.24 passes in all four. Nothing has been merged into `main`, and
-nothing on the VPS has changed: the four portals are still open to everyone. Next: section 4, step 2.
+**Status (13 Dec): the owner-only sign-in was on from 8 to 11 Dec, and single sign-on replaced it on 11 Dec.**
+- 8 Dec: merged into `main` in all four repos (OneOfficeAutomation-Docs, -Downloads, -Support and -Store), the org
+  secret added, and the owner switched it on for docs, downloads, support and store (section 4).
+- 11 Dec: the gate was taken out on all four portals when single sign-on with oneofficeautomation.com went live
+  (section 7). There is no Coming soon page any more: every portal opens with its own sign-in page, and only people
+  with a grant get in.
+- The gate files stay in `deploy/vps/gate/` and the deploy step still copies them, so the gate can be put back on
+  any portal as the fallback (section 5).
 
 ## 1. What the owner asked for, and the answers
 
@@ -73,10 +77,13 @@ changing anything.
 
 ## 4. Steps to finish (in this order)
 
+All done by 8 Dec, except the owner's signed-in check in step 5, which no longer applies since single sign-on took
+over on 11 Dec (section 7). The steps are kept for putting the gate back.
+
 1. ~~**Finish items 5-8** above.~~ Done 8 Dec.
-2. **Get the CI test green** on a branch first. Then merge into `main`, one commit per item, in each of the four
+2. **Done 8 Dec.** **Get the CI test green** on a branch first. Then merge into `main`, one commit per item, in each of the four
    repos. Pushing to main deploys as usual; with the sign-in still off, sites look the same.
-3. **The owner adds the org secret.** In GitHub, go to OneOfficeautomation-Private-Limited > Settings > Secrets and
+3. **Done 8 Dec.** **The owner adds the org secret.** In GitHub, go to OneOfficeautomation-Private-Limited > Settings > Secrets and
    variables > Actions > New organisation secret:
    - name `PORTAL_GATE_HTPASSWD`;
    - value: the line from `PORTAL_GATE_HTPASSWD.txt`;
@@ -84,7 +91,7 @@ changing anything.
 
    The owner pastes the value themselves. Then run each portal's deploy workflow once ("Run workflow"), so
    `/srv/portals/gate` gets the page and the sign-in file.
-4. **The owner runs the root step on the VPS**, for example in the Hostinger browser terminal:
+4. **Done 8 Dec** (`gate.sh status` showed all four ON). **The owner runs the root step on the VPS**, for example in the Hostinger browser terminal:
    ```
    cd /root
    for r in Docs Downloads Support Store; do rm -rf OneOfficeAutomation-$r; git clone -q --depth 1 https://github.com/OneOfficeautomation-Private-Limited/OneOfficeAutomation-$r; done
@@ -94,7 +101,7 @@ changing anything.
    bash OneOfficeAutomation-Store/deploy/vps/gate/gate.sh on store
    bash OneOfficeAutomation-Docs/deploy/vps/gate/gate.sh status
    ```
-5. **Check each site in a browser.**
+5. **Signed-out check done 8 Dec.** **Check each site in a browser.**
    - Signed out: Coming soon at `/`; a sign-in box on any other address; `/robots.txt` says `Disallow: /`.
    - Then the owner signs in through "Sign in": the real site shows.
    - Add `?fresh=1` to get past nginx caching.
@@ -115,9 +122,40 @@ changing anything.
 
   Copies of the site files from before each change are in `/etc/nginx/ooa-portal-backups/`.
 
-## 6. Known effects while the sign-in is on
+## 6. Known effects while the owner-only sign-in is on
+
+These applied from 8 to 11 Dec, and apply again if the gate is put back.
 
 - The product's Help links (docs) ask for the sign-in.
 - The support API keys (Bearer) can't get through: the browser sign-in uses the same header.
 - "Get from Store" in the product (branch `store/get-from-store`, not merged) can't read the store catalogue.
 - After the sign-in box, support and store still ask for the owner's own account, as before.
+
+## 7. After 8 Dec: fixes, then single sign-on (11 Dec)
+
+Gate fixes merged on 11 Dec, the same in all four repos (branch names below):
+
+| Change | What it does |
+|---|---|
+| `fix/gate-store-probe` | `gate.sh` checks `/items` on the store (there is no `/browse` page), and the Coming soon files are readable by nginx after the sync. |
+| `fix/gate-reload-wait` | After an nginx reload, `gate.sh` waits for the old workers to go before it checks the site. |
+| `gate/signin-path` | The owner's sign-in moves from `/signin` to `/gate-signin`, so `/signin` and the sign-out call from oneofficeautomation.com reach the portal. |
+| `gate/off-check-private-sites` | `gate.sh off` accepts a portal's own sign-in page as the answer after "off", instead of putting the gate back. |
+
+Single sign-on replaced the gate on 11 Dec (phase P10 of the plan in the Platform repo,
+`docs/integration/single-sign-on-plan.md`; rules in `docs/integration/identity-contract.md`). Store first, then
+Support, then Docs and Downloads, each tested by the owner before the next:
+- **Store and Support:** `SSO_PRIVATE=on` in the app. The break-glass `/local-signin` stays. Their gate lines were
+  taken out by hand (backup first, then `nginx -t`), because `gate.sh off` then still put the gate back on a site
+  that was not public; the `gate/off-check-private-sites` change above fixed that check.
+- **Docs and Downloads:** `sudo bash deploy/vps/sso-gate/sso-gate.sh on <app>`, which takes the gate out in the same
+  nginx change. See `deploy/vps/sso-gate/README.md` in those two repos. No break-glass.
+- The owner's oneofficeautomation.com account has Admin on all four portals.
+
+**Undo, per site (back to the owner-only gate):**
+- Store and Support: set `SSO_PRIVATE=off` and reload the app, then `sudo bash gate.sh on <app>`.
+- Docs and Downloads: `sudo bash sso-gate.sh off <app>` (the site is public at that moment), then
+  `sudo bash gate.sh on <app>`.
+
+The portal pages were also restyled on 12 Dec (shared portal frame, sign-in page choices and layout). That work is
+in each repo's history and does not change the gate.
