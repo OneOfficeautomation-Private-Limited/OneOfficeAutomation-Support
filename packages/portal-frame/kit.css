@@ -1,7 +1,7 @@
 /* The page kit (kit.mjs), look A. Same colours as the frame; contrast: body text #17202b on white 16.9:1, quiet text
    #4a5363 on white 7.9:1, links #174ba6 on white 8.3:1, chip text #174ba6 on #EAF1FE 7.5:1. */
 .ok-page-kit { --ok-ink: #17202b; --ok-ink-2: #4a5363; --ok-line: #DFE4F3; --ok-edge: #7d8797; --ok-blue: #1F74C9; --ok-link: #174ba6;
-  --ok-soft: #F5F7FC; --ok-chip: #EAF1FE; padding: 20px 24px 32px; color: var(--ok-ink); font-size: 14px; line-height: 1.45; box-sizing: border-box; }
+  --ok-soft: #F5F7FC; --ok-chip: #EAF1FE; --ok-table-edge: #9FBCEB; --ok-table-line: #C9D9F4; --ok-table-head: #EEF3FC; padding: 20px 24px 32px; color: var(--ok-ink); font-size: 14px; line-height: 1.45; box-sizing: border-box; }
 /* :where() keeps this at the old weight (0,1,1) and leaves buttons (a.btn) their own text colour */
 .ok-page-kit a:where(:not(.btn)) { color: var(--ok-link); }
 .of-content .ok-page-kit { padding: 0; } /* the portal's page already has its padding */
@@ -59,12 +59,12 @@
 .ok-group a span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ok-n { margin-left: auto; font-size: 12px; color: var(--ok-ink-2); font-variant-numeric: tabular-nums; }
 
-/* table */
-.ok-table-box { border: 1px solid var(--ok-line); border-radius: 8px; overflow-x: auto; }
+/* table: lined in light brand blue, as every portal's tables */
+.ok-table-box { border: 1px solid var(--ok-table-edge); border-radius: 8px; overflow-x: auto; }
 .ok-table { width: 100%; border-collapse: collapse; }
-.ok-table th { position: sticky; top: 0; background: var(--ok-soft); text-align: left; font-size: 12px; font-weight: 700; color: var(--ok-ink-2);
-  letter-spacing: .03em; padding: 9px 12px; border-bottom: 1px solid var(--ok-line); white-space: nowrap; }
-.ok-table td { padding: 9px 12px; border-bottom: 1px solid var(--ok-line); vertical-align: top; }
+.ok-table th { position: sticky; top: 0; background: var(--ok-table-head); text-align: left; font-size: 12px; font-weight: 700; color: var(--ok-ink-2);
+  letter-spacing: .03em; padding: 9px 12px; border-bottom: 1px solid var(--ok-table-edge); white-space: nowrap; }
+.ok-table td { padding: 9px 12px; border-bottom: 1px solid var(--ok-table-line); vertical-align: top; }
 .ok-table tbody tr:last-child td { border-bottom: 0; }
 .ok-table tbody tr:hover td { background: #FAFBFE; }
 .ok-num { color: var(--ok-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
