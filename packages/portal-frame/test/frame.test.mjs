@@ -147,6 +147,12 @@ test('the line between the rail and the page resizes the rail: a separator, limi
   assert.match(css, /\.of-rail \{ flex: 0 0 var\(--of-rail-w, 252px\); width: var\(--of-rail-w, 252px\);/);
 });
 
+test('the strip above the page is navy like the rail (look A), its text light', () => {
+  const css = readFileSync(new URL('../frame.css', import.meta.url), 'utf8');
+  assert.match(css, /\.of-strip \{[^}]*background: var\(--of-rail\)/);
+  assert.match(css, /\.of-crumbs \[aria-current\] \{ color: #fff;/);
+});
+
 test('sign-in buttons: customer blue, employee navy, register white with a line, each with its own icon', () => {
   const b = signInButtons([{ kind: 'customer', href: '/c' }, { kind: 'employee', href: '/e' }, { kind: 'register', href: '/r' }]);
   assert.deepEqual([...b.matchAll(/class="of-btn (of-btn-\w+)" href="[^"]+" data-kind="(\w+)"/g)].map((m) => `${m[2]}:${m[1]}`),

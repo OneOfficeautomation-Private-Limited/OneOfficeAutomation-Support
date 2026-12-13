@@ -8,6 +8,7 @@ One frame for docs., downloads., support., store., partners. and licenses. (look
   (staff only, because each portal shows only the entries the person may open);
 - at the bottom: Help for this portal (when it has a help page), Sign out, the logo, Privacy and Terms;
 - a strip above the content: where you are (portal / group / page) and, where the portal has one, its search.
+  Since 13 Dec 2026 the strip is navy like the rail, so a page's navy title band right under it reads as one block.
 
 **Links to another portal only in "More sites"** (the grid button beside the portal's name: all six portals, the
 current one ticked, then oneofficeautomation.com; the others open in a new tab). Page text never links across portals.
