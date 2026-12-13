@@ -2,7 +2,8 @@
    #4a5363 on white 7.9:1, links #174ba6 on white 8.3:1, chip text #174ba6 on #EAF1FE 7.5:1. */
 .ok-page-kit { --ok-ink: #17202b; --ok-ink-2: #4a5363; --ok-line: #DFE4F3; --ok-edge: #7d8797; --ok-blue: #1F74C9; --ok-link: #174ba6;
   --ok-soft: #F5F7FC; --ok-chip: #EAF1FE; padding: 20px 24px 32px; color: var(--ok-ink); font-size: 14px; line-height: 1.45; box-sizing: border-box; }
-.ok-page-kit a { color: var(--ok-link); }
+/* :where() keeps this at the old weight (0,1,1) and leaves buttons (a.btn) their own text colour */
+.ok-page-kit a:where(:not(.btn)) { color: var(--ok-link); }
 .of-content .ok-page-kit { padding: 0; } /* the portal's page already has its padding */
 .ok-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ok-ico { flex: none; }

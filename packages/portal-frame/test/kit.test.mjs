@@ -78,3 +78,11 @@ test('no English written into the frame or the kit: every word on screen comes f
     assert.deepEqual(loose, [], f);
   }
 });
+
+test('the kit\'s link colour leaves buttons alone, so a link styled as a button keeps its own text colour', () => {
+  const css = readFileSync(new URL('../kit.css', import.meta.url), 'utf8');
+  const rules = [...css.matchAll(/^([^{}]*\.ok-page-kit[^{}]*\ba\b[^{}]*)\{[^}]*\bcolor:/gm)].map((m) => m[1].trim());
+  // any rule that colours every link in the kit must leave out .btn (a heavier rule would beat .btn's white text)
+  for (const sel of rules.filter((s) => /\.ok-page-kit a\b(?![.\[:-])|\.ok-page-kit a:where/.test(s))) assert.match(sel, /:not\(\.btn\)/, sel);
+  assert.ok(rules.some((s) => s.includes('a:where(:not(.btn))')));
+});
