@@ -213,7 +213,7 @@ ${f.actions ? `<div class="of-actions">${f.actions}</div>` : ''}
 
   return `<a class="of-skip" href="#main">${esc(t('frame.skip'))}</a>
 <div class="ooa-frame" data-rail="${rail}">
-<aside class="of-rail" aria-label="${esc(portal)}">
+<aside class="of-rail" id="of-rail" aria-label="${esc(portal)}">
 <div class="of-top">${who}<button type="button" class="of-menu-btn" aria-controls="of-nav" aria-expanded="false" aria-label="${esc(t('frame.menu'))}">${icon(ICON.menu)}</button></div>
 <div class="of-portal-row"><a class="of-portal" href="${esc(home)}" title="${esc(portal)}">${icon(ICON.portal)}<span class="of-label">${esc(portal)}</span></a>${sites}</div>
 <div class="of-nav" id="of-nav">
@@ -222,10 +222,10 @@ ${f.actions ? `<div class="of-actions">${f.actions}</div>` : ''}
 ${f.helpHref ? `<a class="of-item" href="${esc(f.helpHref)}" title="${esc(t('frame.helpFor', { portal }))}">${icon(ICON.help)}<span class="of-label">${esc(t('frame.helpFor', { portal }))}</span></a>` : ''}
 ${language}
 ${signedIn ? signOutCtl('of-item', `${icon(ICON.out)}<span class="of-label">${esc(t('frame.signOut'))}</span>`) : ''}
-<button type="button" class="of-item of-fold" data-rail-toggle="folded" aria-pressed="${rail === 'folded'}" title="${esc(t('frame.fold'))}" data-label-on="${esc(t('frame.unfold'))}" data-label-off="${esc(t('frame.fold'))}">${icon(ICON.fold)}<span class="of-label">${esc(rail === 'folded' ? t('frame.unfold') : t('frame.fold'))}</span></button>
 </div>
 </div>
 <button type="button" class="of-edge" data-rail-toggle="folded" aria-pressed="${rail === 'folded'}" aria-label="${esc(t(rail === 'folded' ? 'frame.unfold' : 'frame.fold'))}" title="${esc(t(rail === 'folded' ? 'frame.unfold' : 'frame.fold'))}" data-label-on="${esc(t('frame.unfold'))}" data-label-off="${esc(t('frame.fold'))}">${icon(ICON.chevL)}</button>
+<div class="of-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-controls="of-rail" aria-valuemin="${RAIL_WIDTH.min}" aria-valuemax="${RAIL_WIDTH.max}" aria-valuenow="${RAIL_WIDTH.normal}" aria-label="${esc(t('frame.resize'))}" title="${esc(t('frame.resizeTip'))}"></div>
 </aside>
 <div class="of-main">
 ${strip}
@@ -252,6 +252,16 @@ export function renderFooter({ t = makeT('en'), logoSrc = '', legal = LEGAL, yea
  *  every button gets; the kind adds of-btn-primary | of-btn-line | of-btn-quiet. */
 export function signInButtons(options, t = makeT('en'), cls = 'of-btn') {
   return (options ?? []).filter((o) => SIGNIN[o.kind] && o.href).map((o) => `<a class="${esc(cls)} ${SIGNIN[o.kind][1]}" href="${esc(o.href)}" data-kind="${esc(o.kind)}">${icon(ICON[SIGNIN[o.kind][2]])}<span>${esc(t(SIGNIN[o.kind][0]))}</span></a>`).join('');
+}
+
+/** The menu's width in pixels: dragged on the line between the menu and the page (frame.js), kept in the ooa_rail_w
+ *  cookie for every subdomain. Below the fold point a drag folds the menu to icons. */
+export const RAIL_WIDTH = { min: 180, max: 400, normal: 252, fold: 120 };
+
+/** The ooa_rail_w cookie's width, inside RAIL_WIDTH's limits (null when not set). */
+export function railWidthFromCookie(cookie) {
+  const v = Number(/(?:^|;\s*)ooa_rail_w=(\d{2,4})(?:;|$)/.exec(cookie ?? '')?.[1]);
+  return v ? Math.max(RAIL_WIDTH.min, Math.min(RAIL_WIDTH.max, v)) : null;
 }
 
 /** The ooa_rail cookie's value from a Cookie header ('open' when not set). */

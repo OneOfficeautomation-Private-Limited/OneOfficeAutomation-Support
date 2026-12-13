@@ -6,6 +6,15 @@
   'use strict';
   document.documentElement.classList.add('of-js');
 
+  // the menu's width (dragged on the line between the menu and the page), set before the page is drawn so it does not
+  // jump; the same limits as RAIL_WIDTH in frame.mjs. A CSS custom property set from script is allowed by style-src 'self'.
+  var W = { min: 180, max: 400, normal: 252, fold: 120 };
+  function clampWidth(w) { return Math.max(W.min, Math.min(W.max, Math.round(w))); }
+  var savedWidth = /(?:^|;\s*)ooa_rail_w=(\d{2,4})(?:;|$)/.exec(document.cookie || '');
+  var railWidth = savedWidth ? clampWidth(Number(savedWidth[1])) : W.normal;
+  function showWidth(w) { document.documentElement.style.setProperty('--of-rail-w', w + 'px'); }
+  if (savedWidth) showWidth(railWidth);
+
   // a choice shared by every subdomain: the cookie lives on .oneofficeautomation.com (or the host, when run locally)
   function remember(name, value) {
     var host = location.hostname;
@@ -29,7 +38,7 @@
     function showRail(state) {
       if (!frame) return;
       frame.setAttribute('data-rail', state);
-      // Fold menu at the bottom and the ‹ button beside the portal's name
+      // the round fold / open button on the menu's edge
       Array.prototype.forEach.call(document.querySelectorAll('[data-rail-toggle="folded"]'), function (fold) {
         fold.setAttribute('aria-pressed', state === 'folded' ? 'true' : 'false');
         var text = fold.getAttribute(state === 'folded' ? 'data-label-on' : 'data-label-off');
@@ -60,6 +69,60 @@
       var now = frame.getAttribute('data-rail') || 'open';
       setRail(t.hasAttribute('data-rail-toggle') && now === want ? 'open' : want);
     });
+
+    // the line between the menu and the page: drag it to make the menu wider or narrower; drag it far left to fold the
+    // menu to icons (and back out to open it); double-click for the normal width; arrow keys move it 16 px
+    var sep = document.querySelector('.of-resize');
+    if (sep && rail && frame) {
+      sep.setAttribute('aria-valuenow', String(railWidth));
+      var dragging = false;
+      var moved = false;
+      var setWidth = function (w, keep) {
+        railWidth = clampWidth(w);
+        showWidth(railWidth);
+        sep.setAttribute('aria-valuenow', String(railWidth));
+        if (keep) remember('ooa_rail_w', railWidth);
+      };
+      var state = function () { return frame.getAttribute('data-rail') || 'open'; };
+      sep.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        dragging = true; moved = false;
+        if (sep.setPointerCapture) sep.setPointerCapture(e.pointerId);
+        document.documentElement.classList.add('of-resizing');
+        e.preventDefault();
+      });
+      sep.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        moved = true;
+        var x = e.clientX - rail.getBoundingClientRect().left;
+        if (x < W.fold) { if (state() !== 'folded') showRail('folded'); return; }
+        if (state() === 'folded') showRail('open');
+        setWidth(x, false);
+      });
+      var stop = function () {
+        if (!dragging) return;
+        dragging = false;
+        document.documentElement.classList.remove('of-resizing');
+        if (!moved) return;
+        remember('ooa_rail', state());
+        if (state() === 'open') remember('ooa_rail_w', railWidth);
+      };
+      sep.addEventListener('pointerup', stop);
+      sep.addEventListener('pointercancel', stop);
+      sep.addEventListener('dblclick', function () { setWidth(W.normal, true); if (state() !== 'open') setRail('open'); });
+      sep.addEventListener('keydown', function (e) {
+        var k = e.key;
+        if (k === 'Enter' || k === ' ') { e.preventDefault(); setRail(state() === 'folded' ? 'open' : 'folded'); return; }
+        var step = k === 'ArrowRight' ? 16 : k === 'ArrowLeft' ? -16 : 0;
+        if (k === 'Home') step = W.min - railWidth;
+        if (k === 'End') step = W.max - railWidth;
+        if (!step) return;
+        e.preventDefault();
+        if (state() === 'folded') { if (step > 0) setRail('open'); return; }
+        if (k === 'ArrowLeft' && railWidth <= W.min) { setRail('folded'); return; }
+        setWidth(railWidth + step, true);
+      });
+    }
 
     // the language: kept for every subdomain, then the page reloads in it
     document.addEventListener('click', function (e) {

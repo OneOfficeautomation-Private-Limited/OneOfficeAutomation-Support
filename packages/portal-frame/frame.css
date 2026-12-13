@@ -1,6 +1,6 @@
 /* The shared portal frame (frame.mjs). Its own colours, so it reads the same on every portal whatever else the portal
    loads. Contrast, measured: rail text #C9D3F2 on #1F2A5C 9.1:1; white on #1F2A5C 13.6:1; group titles #8FB8FF on
-   #1F2A5C 6.8:1; the current entry, white on #1F74C9, 4.8:1; strip text #353e4c on white 10.8:1. */
+   #1F2A5C 6.8:1; the current entry, white on #1F74C9, 4.8:1; strip text #C9D3F2 on the navy strip 9.1:1, its current page white 13.6:1. */
 /* the colours on every part of the frame, so a site that places the rail and the strip itself (docs) gets them too */
 .ooa-frame, .of-rail, .of-strip {
   --of-rail: #1F2A5C; --of-rail-2: #2A376F; --of-rail-line: #3A4A8C; --of-rail-text: #C9D3F2; --of-rail-head: #8FB8FF;
@@ -14,7 +14,7 @@
 .of-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* the rail */
-.of-rail { flex: 0 0 252px; width: 252px; background: var(--of-rail); color: var(--of-rail-text); display: flex; flex-direction: column;
+.of-rail { flex: 0 0 var(--of-rail-w, 252px); width: var(--of-rail-w, 252px); background: var(--of-rail); color: var(--of-rail-text); display: flex; flex-direction: column;
   gap: 4px; padding: 12px 10px; position: sticky; top: 0; height: 100vh; overflow: visible; box-sizing: border-box; font-size: 14px; line-height: 1.4; z-index: 40; }
 .of-rail a { color: var(--of-rail-text); text-decoration: none; }
 .of-rail a:hover { color: #fff; }
@@ -67,12 +67,18 @@
 
 /* the bottom of the rail */
 .of-foot { border-top: 1px solid var(--of-rail-line); padding-top: 8px; display: flex; flex-direction: column; gap: 2px; }
-/* the rail's edge: a round fold / open button on the line between the rail and the page */
-.of-edge { position: absolute; right: -12px; top: 118px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--of-line); background: #fff;
+/* the rail's edge: one round fold / open button, half way down the line between the rail and the page */
+.of-edge { position: absolute; right: -12px; top: 50%; margin-top: -12px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--of-line); background: #fff;
   color: var(--of-rail); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; z-index: 5;
   box-shadow: 0 2px 6px rgba(20, 28, 70, .18); }
 .of-edge .of-ico { width: 14px; height: 14px; stroke-width: 3; }
 .of-edge:hover, .of-edge:focus-visible { background: #EEF2FC; border-color: var(--of-blue); }
+/* the line itself: drag it to make the rail wider or narrower (frame.js; the width is --of-rail-w, kept in ooa_rail_w) */
+.of-resize { position: absolute; top: 0; bottom: 0; right: -5px; width: 10px; cursor: col-resize; z-index: 4; touch-action: none; }
+.of-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background .12s; }
+.of-resize:hover::after, .of-resize:focus-visible::after, .of-resizing .of-resize::after { background: var(--of-blue); }
+.of-rail .of-resize:focus-visible { outline: none; }
+.of-resizing, .of-resizing * { cursor: col-resize !important; user-select: none; }
 
 /* the page footer */
 .of-footer { margin-top: auto; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
@@ -86,24 +92,27 @@
 
 /* the main column */
 .of-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; background: #fff; }
+/* the strip is navy like the rail, so a page's navy title band below it reads as one block (not white, navy, white) */
 .of-strip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 32px; min-height: 56px; box-sizing: border-box;
-  border-bottom: 1px solid var(--of-line); font-size: 13px; color: var(--of-ink-2); }
+  background: var(--of-rail); border-bottom: 1px solid rgba(255, 255, 255, .12); font-size: 13px; color: var(--of-rail-text); }
+.of-strip :focus-visible { outline: 3px solid var(--of-rail-head); outline-offset: 1px; }
 .of-crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.of-crumbs li + li::before { content: "/"; margin-right: 6px; color: var(--of-ink-2); }
-.of-crumbs a { color: var(--of-ink-2); }
-.of-crumbs [aria-current] { color: var(--of-ink); font-weight: 600; }
+.of-crumbs li + li::before { content: "/"; margin-right: 6px; color: var(--of-rail-text); }
+.of-crumbs a { color: var(--of-rail-text); }
+.of-crumbs a:hover { color: #fff; }
+.of-crumbs [aria-current] { color: #fff; font-weight: 600; }
 .of-search { position: relative; display: flex; align-items: center; }
 .of-search .of-ico { position: absolute; left: 9px; color: var(--of-ink-2); pointer-events: none; }
-.of-search input { width: 260px; height: 32px; box-sizing: border-box; border: 1px solid var(--of-edge); border-radius: 6px; padding: 0 10px 0 30px;
+.of-search input { width: 260px; height: 32px; box-sizing: border-box; border: 1px solid #fff; border-radius: 6px; padding: 0 10px 0 30px;
   font: inherit; font-size: 14px; color: var(--of-ink); background: #fff; }
 .of-actions { display: flex; gap: 8px; align-items: center; }
 /* the breadcrumb takes the free room, so search, actions and full screen sit together at the right, centred on one line */
 .of-crumbs { flex: 1 1 auto; min-width: 0; }
 .of-strip > .of-icon-btn, .of-strip > .of-search, .of-strip > .of-actions, .of-strip > .of-full { flex: none; }
 /* full screen: a labelled button at the strip's right, the same height as search and the page's buttons */
-.of-full { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--of-line); border-radius: 6px;
-  background: #fff; color: var(--of-rail); font: 500 13px var(--of-font); cursor: pointer; }
-.of-full:hover, .of-full:focus-visible { border-color: var(--of-blue); background: #EEF2FC; }
+.of-full { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 6px;
+  background: transparent; color: #fff; font: 500 13px var(--of-font); cursor: pointer; }
+.of-full:hover, .of-full:focus-visible { border-color: #fff; background: var(--of-rail-2); }
 .of-main { min-height: 100vh; }
 
 /* the portal's name row, with More sites beside it */
@@ -113,8 +122,8 @@
   border-radius: 6px; background: transparent; color: var(--of-rail-text); cursor: pointer; list-style: none; box-sizing: border-box; }
 .of-icon-btn::-webkit-details-marker { display: none; }
 .of-icon-btn:hover, .of-pop[open] > .of-icon-btn { border-color: var(--of-rail-head); color: #fff; }
-.of-strip .of-icon-btn { border-color: var(--of-edge); color: var(--of-ink-2); background: #fff; }
-.of-strip .of-icon-btn:hover { border-color: var(--of-blue); color: var(--of-ink); }
+.of-strip .of-icon-btn { border-color: rgba(255, 255, 255, .35); color: #fff; background: transparent; }
+.of-strip .of-icon-btn:hover { border-color: #fff; background: var(--of-rail-2); }
 
 /* small menus (More sites, Language) */
 .of-pop { position: relative; }
@@ -145,7 +154,7 @@
 .of-note { font-size: 12px; color: var(--of-rail-text); }
 
 /* fold and full screen (desktop only); the choice is kept in the ooa_rail cookie for every subdomain */
-.of-show-menu { display: none; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--of-rail, #1F2A5C);
+.of-show-menu { display: none; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--of-blue, #1F74C9);
   color: #fff; font: 600 13px var(--of-font); cursor: pointer; }
 @media (min-width: 901px) {
   .ooa-frame[data-rail="folded"] .of-rail { flex-basis: 60px; width: 60px; padding: 12px 8px; align-items: center; }
@@ -153,6 +162,7 @@
   .ooa-frame[data-rail="folded"] .of-group-title, .ooa-frame[data-rail="folded"] .of-welcome strong,
   .ooa-frame[data-rail="folded"] .of-note { display: none; }
   .ooa-frame[data-rail="folded"] .of-user > summary { padding: 4px; justify-content: center; }
+  .ooa-frame[data-rail="folded"] .of-user > summary > .of-ico { display: none; }
   .ooa-frame[data-rail="folded"] .of-user-menu, .ooa-frame[data-rail="folded"] .of-pop-menu { left: calc(100% + 18px); right: auto; width: 240px; }
   .ooa-frame[data-rail="folded"] .of-user-menu { top: 0; }
   .ooa-frame[data-rail="folded"] .of-pop-up { top: auto; bottom: 0; }
@@ -160,7 +170,6 @@
   .ooa-frame[data-rail="folded"] .of-item { justify-content: center; padding: 0; width: 40px; }
   .ooa-frame[data-rail="folded"] .of-list { margin: 0; padding: 0; border: 0; }
   .ooa-frame[data-rail="folded"] .of-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--of-rail-line); }
-  .ooa-frame[data-rail="folded"] .of-fold .of-ico { transform: scaleX(-1); }
   .ooa-frame[data-rail="folded"] .of-welcome { padding: 4px; background: none; border: 0; }
   .ooa-frame[data-rail="folded"] .of-btn { width: 40px; padding: 0; }
   .ooa-frame[data-rail="folded"] .of-btn span, .ooa-frame[data-rail="folded"] .of-signin .of-label { display: none; }
@@ -177,7 +186,7 @@
   .ooa-frame { display: block; min-height: 0; }
   .of-rail { position: static; width: auto; height: auto; overflow: visible; padding: 8px; }
   .of-menu-btn { display: inline-flex; }
-  .of-full, .of-fold, .of-edge { display: none; }
+  .of-full, .of-edge, .of-resize { display: none; }
   .of-rail { z-index: auto; }
   .of-tree { overflow: visible; }
   .of-sites .of-pop-menu { left: auto; right: 0; top: calc(100% + 4px); }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { renderFrame, signInButtons, treeFromMenu, currentHref, crumbsFor, initials, railFromCookie } from '../frame.mjs';
+import { renderFrame, signInButtons, treeFromMenu, currentHref, crumbsFor, initials, railFromCookie, railWidthFromCookie, RAIL_WIDTH } from '../frame.mjs';
 
 const MENU = [
   { href: '/customers', label: 'Customers', group: 'Customers' },
@@ -120,6 +120,37 @@ test('the rail edge has a fold button; full screen is a labelled button at the s
   assert.match(h, /<button type="button" class="of-full"[^>]*><svg[^]*?<span class="of-full-label">Full screen<\/span><\/button>\s*<\/div>/);
   assert.match(h, /<footer class="of-footer">[^]*>Privacy<[^]*>Terms<[^]*oneofficeautomation\.com/);
   assert.doesNotMatch(h.slice(0, h.indexOf('<div class="of-main">')), /Privacy/, 'not in the rail');
+});
+
+test('one fold button, half way down the rail edge; no Fold menu entry at the bottom any more', () => {
+  const h = renderFrame({ portal: 'Store', user: { name: 'A' } });
+  assert.equal([...h.matchAll(/data-rail-toggle="folded"/g)].length, 1);
+  assert.doesNotMatch(h, /of-fold/);
+  const css = readFileSync(new URL('../frame.css', import.meta.url), 'utf8');
+  assert.match(css, /\.of-edge \{[^}]*top: 50%/);
+});
+
+test('the line between the rail and the page resizes the rail: a separator, limits, the width kept in a cookie', () => {
+  const h = renderFrame({ portal: 'Store', user: { name: 'A' } });
+  assert.match(h, /<div class="of-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-controls="of-rail" aria-valuemin="180" aria-valuemax="400" aria-valuenow="252" aria-label="Menu width"/);
+  assert.match(h, /<aside class="of-rail" id="of-rail"/);
+  assert.equal(railWidthFromCookie('a=1; ooa_rail_w=300'), 300);
+  assert.equal(railWidthFromCookie('ooa_rail_w=9999'), RAIL_WIDTH.max);
+  assert.equal(railWidthFromCookie('ooa_rail_w=50'), RAIL_WIDTH.min);
+  assert.equal(railWidthFromCookie('ooa_rail_w=wide'), null);
+  assert.equal(railWidthFromCookie(''), null);
+  // frame.js uses the same limits and cookie name
+  const js = readFileSync(new URL('../frame.js', import.meta.url), 'utf8');
+  assert.ok(js.includes(`{ min: ${RAIL_WIDTH.min}, max: ${RAIL_WIDTH.max}, normal: ${RAIL_WIDTH.normal}, fold: ${RAIL_WIDTH.fold} }`));
+  assert.match(js, /ooa_rail_w/);
+  const css = readFileSync(new URL('../frame.css', import.meta.url), 'utf8');
+  assert.match(css, /\.of-rail \{ flex: 0 0 var\(--of-rail-w, 252px\); width: var\(--of-rail-w, 252px\);/);
+});
+
+test('the strip above the page is navy like the rail (look A), its text light', () => {
+  const css = readFileSync(new URL('../frame.css', import.meta.url), 'utf8');
+  assert.match(css, /\.of-strip \{[^}]*background: var\(--of-rail\)/);
+  assert.match(css, /\.of-crumbs \[aria-current\] \{ color: #fff;/);
 });
 
 test('sign-in buttons: customer blue, employee navy, register white with a line, each with its own icon', () => {
