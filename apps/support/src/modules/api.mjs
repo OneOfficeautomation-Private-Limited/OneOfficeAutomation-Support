@@ -22,9 +22,27 @@ function privateAddress(ip) {
     const [a, b] = ip.split('.').map(Number);
     return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
   }
-  const x = ip.toLowerCase();
-  if (x.startsWith('::ffff:')) return privateAddress(x.slice(7));
-  return x === '::1' || x === '::' || x.startsWith('fc') || x.startsWith('fd') || x.startsWith('fe8') || x.startsWith('fe9') || x.startsWith('fea') || x.startsWith('feb') || x.startsWith('ff');
+  const w = ipv6Words(ip);
+  if (!w) return true;
+  // an IPv4 address inside IPv6 (::ffff:a.b.c.d, ::a.b.c.d, 64:ff9b::a.b.c.d), also when written in hex (::ffff:7f00:1)
+  const zero = (from, to) => w.slice(from, to).every((x) => x === 0);
+  if ((zero(0, 5) && (w[5] === 0xffff || w[5] === 0)) || (w[0] === 0x64 && w[1] === 0xff9b && zero(2, 6))) {
+    if (zero(0, 8) || (zero(0, 7) && w[7] === 1)) return true; // :: and ::1
+    return privateAddress(`${w[6] >> 8}.${w[6] & 255}.${w[7] >> 8}.${w[7] & 255}`);
+  }
+  return (w[0] & 0xfe00) === 0xfc00 || (w[0] & 0xffc0) === 0xfe80 || (w[0] & 0xff00) === 0xff00;
+}
+/** The eight 16-bit words of an IPv6 address; null when it is not one. */
+function ipv6Words(ip) {
+  let x = String(ip).toLowerCase().replace(/%.*$/, '');
+  if (isIP(x) !== 6) return null;
+  const v4 = x.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (v4) { const [a, b, c, d] = v4.slice(1).map(Number); x = `${x.slice(0, v4.index)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`; }
+  const [head, tail] = x.includes('::') ? x.split('::') : [x, null];
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const words = tail === null ? h : [...h, ...Array(8 - h.length - t.length).fill('0'), ...t];
+  return words.length === 8 ? words.map((s) => parseInt(s, 16)) : null;
 }
 export async function checkWebhookUrl(url, { allowHttp = false } = {}) {
   let u;
