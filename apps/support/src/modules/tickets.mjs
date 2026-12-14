@@ -608,7 +608,9 @@ ${panels}
 ${staff && can(u, 'tickets.assign', t) ? html`<section class="card"><h2>Assign</h2>${form(ctx, `/tickets/${t.number}/assign`, html`
 ${field('Team', select('team_id', teams.map((x) => ({ value: x.id, label: x.name })), t.team_id, { empty: 'None' }))}
 ${field('Person', select('assignee_id', staffList.map((x) => ({ value: x.id, label: x.name })), t.assignee_id, { empty: 'Nobody' }))}
-<p class="row">${button('Save', { kind: 'secondary' })} ${t.assignee_id !== u.id ? button('Take it', { kind: 'secondary', name: 'take', value: '1' }) : ''}</p>`)}</section>` : ''}
+<p class="row">${button('Save', { kind: 'secondary' })} ${t.assignee_id !== u.id ? button('Take it', { kind: 'secondary', name: 'take', value: '1' }) : ''}</p>`)}</section>`
+    : staff && has(u, 'tickets.assign') && t.assignee_id !== u.id && t.status_cat !== 'closed' ? html`<section class="card"><h2>Assign</h2>${form(ctx, `/tickets/${t.number}/assign`, html`
+<p class="muted">Assigned to ${assignee?.name ?? 'nobody'}.</p><p>${button('Take it', { kind: 'secondary', name: 'take', value: '1' })}</p>`)}</section>` : ''}
 ${staff && can(u, 'tickets.edit', t) ? html`<details class="card"><summary>Change details</summary>${form(ctx, `/tickets/${t.number}/edit`, html`
 ${field('Subject', input('subject', t.subject, { max: 300 }))}
 ${field('Type', select('type', opts(await S.lists.items('ticket_types')), t.type))}
@@ -659,13 +661,17 @@ ${staff && can(u, 'tickets.merge', t) ? form(ctx, `/tickets/${t.number}/link`, h
 
     r.post('/tickets/:number/assign', need('tickets.assign'), async (req, res) => {
       const ctx = req.ctx;
-      const { t, miss, deny } = await viewable(ctx, req.params.number, 'tickets.assign');
+      // any staff member who may assign in some scope may take a ticket they can see (own scope: take or give back)
+      const { t, miss, deny } = await viewable(ctx, req.params.number);
       if (miss) return notFound(ctx);
-      if (deny) return forbidden(ctx);
+      if (deny || !isStaff(ctx.user)) return forbidden(ctx);
       const scopes = ctx.user.access.grants.get('tickets.assign');
       let changes;
-      if (req.body.take === '1') changes = { assignee_id: ctx.user.id };
-      else {
+      if (req.body.take === '1') {
+        if (t.status_cat === 'closed') return ctx.redirect(`/tickets/${t.number}`, 'This ticket is closed.', 'error');
+        changes = { assignee_id: ctx.user.id };
+      } else {
+        if (!can(ctx.user, 'tickets.assign', t)) return forbidden(ctx);
         changes = { team_id: int(req.body.team_id), assignee_id: int(req.body.assignee_id) };
         // own scope: may only take or give back tickets, not hand them to others
         if (!scopes.has('all') && !scopes.has('region') && !scopes.has('team') && changes.assignee_id && changes.assignee_id !== ctx.user.id) return ctx.redirect(`/tickets/${t.number}`, 'You may take tickets, not assign them to others.', 'error');

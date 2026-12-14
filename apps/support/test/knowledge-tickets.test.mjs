@@ -330,15 +330,21 @@ test('ticket page: details for staff, a resolve button for partners, a closed ti
   assert.equal((await (await signedIn('kt-b@b.test')).go(`/tickets/${t.number}`)).status, 403);
 });
 
-test('assigning: take it, hand it on (team and region scope only), people and teams that do not exist are ignored', async () => {
+test('assigning: staff take tickets they see, only team and region scope hand them on, unknown people and teams are ignored', async () => {
   const t = await raise(P.a, { subject: 'KT assign' });
   const lead = await signedIn('kt-lead@x.test');
   let r = await lead.send(`/tickets/${t.number}/assign`, { take: '1' }, `/tickets/${t.number}`);
   assert.match(r.page, /Assignment saved/);
   assert.equal((await ticket(t.id)).assignee_id, P.lead.id, 'a lead takes a ticket');
-  // an agent (own scope) with the ticket: may not hand it to others, may give it back
-  await db.run('UPDATE tickets SET assignee_id = ? WHERE id = ?', [P.l1.id, t.id]);
+  // an agent (own scope) takes a ticket of the region from the page; may not hand it to others, may give it back
   const l1 = await signedIn('kt-l1@x.test');
+  const agentPage = await l1.text(`/tickets/${t.number}`);
+  assert.match(agentPage, /Assigned to kt-lead\./);
+  assert.match(agentPage, /name="take" value="1"/);
+  assert.doesNotMatch(agentPage, /name="assignee_id"/, 'no choice of person for an agent');
+  r = await l1.send(`/tickets/${t.number}/assign`, { take: '1' }, `/tickets/${t.number}`);
+  assert.match(r.page, /Assignment saved/);
+  assert.equal((await ticket(t.id)).assignee_id, P.l1.id, 'the agent took it');
   r = await l1.send(`/tickets/${t.number}/assign`, { team_id: '', assignee_id: String(P.l2.id) }, `/tickets/${t.number}`);
   assert.match(r.page, /You may take tickets, not assign them to others/);
   assert.equal((await ticket(t.id)).assignee_id, P.l1.id);
@@ -354,6 +360,17 @@ test('assigning: take it, hand it on (team and region scope only), people and te
   x = await ticket(t.id);
   assert.equal(x.assignee_id, null, 'a partner cannot be assigned');
   assert.equal(x.team_id, null, 'an unknown team is ignored');
+  // an agent cannot take what they do not see, nor a closed ticket; nor change the team of a ticket that is not theirs
+  const eu = await raise(P.b, { subject: 'KT assign Europe', org_id: P.pB });
+  const l1csrf = await l1.csrf(`/tickets/${t.number}`);
+  const l1post = (p, fields) => l1.go(p, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ _csrf: l1csrf, ...fields }) });
+  assert.equal((await l1post(`/tickets/${eu.number}/assign`, { take: '1' })).status, 403);
+  assert.equal((await l1post(`/tickets/${t.number}/assign`, { team_id: String(P.team), assignee_id: '' })).status, 403, 'not assigned to the agent any more');
+  await changeTicket(S, await ticket(t.id), P.lead, { status: 'closed' });
+  assert.doesNotMatch(await l1.text(`/tickets/${t.number}`), /name="take"/);
+  r = await l1.send(`/tickets/${t.number}/assign`, { take: '1' }, `/tickets/${t.number}`);
+  assert.match(r.page, /This ticket is closed/);
+  assert.equal((await ticket(t.id)).assignee_id, null);
   const a = await signedIn('kt-a@a.test');
   const csrf = await a.csrf(`/tickets/${t.number}`);
   assert.equal((await a.go(`/tickets/${t.number}/assign`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ _csrf: csrf, take: '1' }) })).status, 403);
