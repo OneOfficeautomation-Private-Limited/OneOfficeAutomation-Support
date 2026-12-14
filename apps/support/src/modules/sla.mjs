@@ -34,8 +34,9 @@ export async function startClocks(S, t, { metrics = ['first_response', 'resoluti
   for (const m of metrics) {
     const target = targets.find((x) => x.metric === m);
     const row = await db.get('SELECT * FROM ticket_sla WHERE ticket_id = ? AND metric = ? AND active = 1', [t.id, m]);
-    if (!target) { if (row) await db.update('ticket_sla', row.id, { active: 0 }); continue; }
+    // a target already met stays on the ticket as it was, whatever the plan or priority becomes
     if (row?.met_at) continue;
+    if (!target) { if (row) await db.update('ticket_sla', row.id, { active: 0 }); continue; }
     const base = { ticket_id: t.id, metric: m, target_min: target.minutes, clock: target.clock, centre_id: t.centre_id };
     const paused = t.status_cat === 'waiting';
     if (row) {
