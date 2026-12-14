@@ -175,7 +175,7 @@ test('reports CSV: formulas defused, quotes escaped, filters applied, staff colu
   assert.ok(head.startsWith('number,subject,organisation') && head.includes(',level,team,assigned,') && head.endsWith(',tags'));
   assert.ok(csv.includes(`${evil.number},"'=HYPERLINK(""http://x"")"`), 'a formula gets a leading apostrophe and quotes are doubled');
   assert.ok(csv.includes(`${plain.number},"IOG, with comma"`));
-  assert.ok(await db.get("SELECT id FROM audit_log WHERE action = 'report.export' AND user_id = ?", [P.admin.id]).catch(() => true), 'the export is audited');
+  assert.ok(await db.get("SELECT id FROM audit_log WHERE action = 'report.export' AND user_id = ?", [P.admin.id]), 'the export is audited');
 
   const one = await (await admin.go(`/reports/tickets.csv?q=${evil.number.toLowerCase()}`)).text();
   assert.equal(one.trim().split('\r\n').length, 2, 'a ticket number narrows the export to one row');
