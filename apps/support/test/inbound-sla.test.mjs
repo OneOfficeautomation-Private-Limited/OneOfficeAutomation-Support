@@ -290,8 +290,11 @@ test('targets: a priority change applies the new target with the time already us
   await changeTicket(S, await ticket(t.id), P.l1, { priority: 'low' });
   assert.equal(await sla(t, 'resolution'), undefined, 'no target for low: the clock ends');
   assert.equal(await sla(t, 'next_response'), undefined);
-  assert.equal(await sla(t, 'first_response'), undefined, 'without a target even a met clock is put away');
-  assert.ok((await db.get("SELECT met_at FROM ticket_sla WHERE ticket_id = ? AND metric = 'first_response'", [t.id])).met_at, 'its record is kept');
+  const met = await sla(t, 'first_response');
+  assert.ok(met?.met_at, 'a met target stays on the ticket, though low has no target');
+  assert.equal(met.target_min, 30, 'with the target it was met against');
+  const panel = await (await signedIn('isl-l1@x.test')).text(`/tickets/${t.number}`);
+  assert.match(panel, /First response/, 'and the ticket page still shows it');
   // a paused clock keeps no due time when its target changes
   const w = await raise();
   await changeTicket(S, w, P.l1, { status: 'waiting_partner' });
