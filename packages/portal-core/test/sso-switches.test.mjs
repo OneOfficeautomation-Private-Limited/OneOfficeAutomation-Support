@@ -125,7 +125,7 @@ async function signIn(sub, claims, { b = P.browser(), next = '/me', asStaff = fa
   idp.codes.set(code, { sub, challenge: q.get('code_challenge'), nonce: q.get('nonce') });
   const cb = new URL(q.get('redirect_uri'));
   cb.searchParams.set('code', code); cb.searchParams.set('state', q.get('state')); cb.searchParams.set('iss', idp.issuer);
-  if (edit) edit(cb.searchParams);
+  if (edit) await edit(cb.searchParams);
   return { b, q, done: await b.go(cb.pathname + cb.search) };
 }
 const person = (email, extra = {}) => ({ email, name: email.split('@')[0], ooa_portals: [{ portal: 'licenses', role: 'member' }], ...extra });
