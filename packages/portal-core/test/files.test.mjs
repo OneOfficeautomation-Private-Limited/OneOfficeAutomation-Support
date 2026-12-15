@@ -83,6 +83,21 @@ test('parseMultipart keeps allowed files with their hash, and fields', async () 
   assert.equal(existsSync(b.tmp), false);
 });
 
+test('parseMultipart keeps the files in the order they were sent, even when a later one is saved first', async () => {
+  const tmpDir = path.join(dir, 'tmp-order');
+  const big = 'x'.repeat(2 * 1048576);
+  const r = await parseMultipart(form([
+    { name: 'a', file: 'first.txt', data: big },
+    { name: 'b', file: 'second.txt', data: '2' },
+    { name: 'c', file: 'empty.txt', data: '' },
+    { name: 'd', file: 'third.txt', data: '3' },
+  ]), { tmpDir, maxBytes: 4 * 1048576 });
+  assert.deepEqual(r.files.map((f) => f.name), ['first.txt', 'second.txt', 'third.txt']);
+  assert.equal(r.files[0].size, big.length);
+  assert.deepEqual(r.problems, ['empty.txt: the file is empty.']);
+  await dropTemp(r.files);
+});
+
 test('parseMultipart refuses other file types, empty files, too large files and too many files', async () => {
   const tmpDir = path.join(dir, 'tmp2');
   const r = await parseMultipart(form([
