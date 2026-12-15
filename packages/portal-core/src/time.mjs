@@ -7,8 +7,9 @@ function partsFmt(tz) {
   if (!fmtCache.has(tz)) fmtCache.set(tz, new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }));
   return fmtCache.get(tz);
 }
-/** True when tz is a time zone the runtime knows (IANA name such as Europe/Berlin). */
-export function validTz(tz) { try { partsFmt(tz); return true; } catch { return false; } }
+/** True when tz is a time zone the runtime knows (IANA name such as Europe/Berlin). An empty or missing value is not:
+ * Intl would quietly use the server's own zone for it. */
+export function validTz(tz) { if (typeof tz !== 'string' || !tz.trim()) return false; try { partsFmt(tz); return true; } catch { return false; } }
 
 function localParts(tz, ms) {
   const p = Object.fromEntries(partsFmt(tz).formatToParts(new Date(ms)).filter((x) => x.type !== 'literal').map((x) => [x.type, Number(x.value)]));
@@ -98,6 +99,7 @@ export function isOpen(at, cal) {
 export function showTime(d, tz = 'UTC') {
   if (!d) return '';
   const t = d instanceof Date ? d : new Date(`${String(d).replace(' ', 'T')}Z`);
+  if (Number.isNaN(t.getTime())) return ''; // a stored value that is not a time shows as blank, not a broken page
   const p = localParts(validTz(tz) ? tz : 'UTC', t.getTime());
   return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')} ${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
 }
