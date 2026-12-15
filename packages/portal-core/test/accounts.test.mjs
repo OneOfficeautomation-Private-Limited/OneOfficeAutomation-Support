@@ -4,7 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { now } from '../src/db.mjs';
+import { now, toDate } from '../src/db.mjs';
 import { createApp } from '../src/app.mjs';
 import { hashPassword, checkPassword } from '../src/auth.mjs';
 import { createAccountsModule, safeNext, grantRoles, approvers, invite } from '../src/modules/accounts.mjs';
@@ -222,7 +222,7 @@ test('password reset: same answer for every address, a 1-hour link, a good passw
   const t = await open.mailToken(email, 'account.reset');
   assert.ok(t);
   const tok = await open.db.get('SELECT expires_at FROM email_tokens WHERE user_id = ? AND purpose = ? ORDER BY id DESC LIMIT 1', [id, 'reset']);
-  const hours = (new Date(tok.expires_at) - Date.now()) / 3600000;
+  const hours = (toDate(tok.expires_at) - Date.now()) / 3600000;
   assert.ok(hours > 0.9 && hours <= 1.01, `valid for an hour (${hours})`);
 
   const local = email.split('@')[0];
