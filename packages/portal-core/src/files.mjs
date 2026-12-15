@@ -29,14 +29,16 @@ export function parseMultipart(req, { tmpDir, maxBytes, maxFiles = 10, allowed =
     let bb;
     try { bb = busboy({ headers: req.headers, limits: { fileSize: maxBytes, files: maxFiles, fields: 50, fieldSize: 200000 } }); } catch (e) { reject(e); return; }
     const fields = {};
-    const files = [];
     const problems = [];
     const writes = [];
+    // each file keeps the place it had in the form: writes can finish in any order
+    const slots = [];
     bb.on('field', (name, value) => { fields[name] = value; });
     bb.on('file', (_field, stream, info) => {
       const name = cleanName(info.filename);
       if (!info.filename) { stream.resume(); return; }
       if (!allowed.has(extOf(name))) { problems.push(`${name}: this kind of file is not accepted.`); stream.resume(); return; }
+      const slot = slots.push(null) - 1;
       const tmp = path.join(tmpDir, `${Date.now()}-${randomBytes(8).toString('hex')}`);
       const hash = createHash('sha256');
       let size = 0;
@@ -44,9 +46,9 @@ export function parseMultipart(req, { tmpDir, maxBytes, maxFiles = 10, allowed =
       stream.on('data', (c) => { hash.update(c); size += c.length; });
       writes.push(new Promise((ok) => {
         out.on('close', async () => {
-          if (stream.truncated) { problems.push(`${name}: larger than ${Math.round(maxBytes / 1048576)} MB.`); await rm(tmp, { force: true }); }
-          else if (size === 0) { problems.push(`${name}: the file is empty.`); await rm(tmp, { force: true }); }
-          else files.push({ name, mime: String(info.mimeType || 'application/octet-stream').slice(0, 120), size, sha256: hash.digest('hex'), tmp });
+          if (stream.truncated) { slots[slot] = { problem: `${name}: larger than ${Math.round(maxBytes / 1048576)} MB.` }; await rm(tmp, { force: true }); }
+          else if (size === 0) { slots[slot] = { problem: `${name}: the file is empty.` }; await rm(tmp, { force: true }); }
+          else slots[slot] = { file: { name, mime: String(info.mimeType || 'application/octet-stream').slice(0, 120), size, sha256: hash.digest('hex'), tmp } };
           ok();
         });
       }));
@@ -54,7 +56,12 @@ export function parseMultipart(req, { tmpDir, maxBytes, maxFiles = 10, allowed =
     });
     bb.on('filesLimit', () => problems.push(`At most ${maxFiles} files at a time.`));
     bb.on('error', reject);
-    bb.on('close', async () => { await Promise.all(writes); resolve({ fields, files, problems }); });
+    bb.on('close', async () => {
+      await Promise.all(writes);
+      const files = slots.filter((x) => x?.file).map((x) => x.file);
+      problems.push(...slots.filter((x) => x?.problem).map((x) => x.problem));
+      resolve({ fields, files, problems });
+    });
     req.pipe(bb);
   });
 }
