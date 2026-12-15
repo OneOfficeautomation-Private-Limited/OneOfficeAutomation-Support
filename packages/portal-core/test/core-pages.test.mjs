@@ -1,5 +1,5 @@
 // The small core pieces the other files pass by: page building blocks (html, ui), the event bus and counters (kernel),
-// the error pages and the background-job runner (app). Plus two known problems with stored times, kept as todo tests.
+// the error pages and the background-job runner (app). Plus bad stored times and missing time zones.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, raw, textBlock, select } from '../src/html.mjs';
@@ -56,13 +56,16 @@ test('a stored time is shown in the reader\'s zone with the UTC time as its titl
   assert.equal(when({ tz: 'UTC' }, null), '');
 });
 
-test('a bad stored time does not break the page', { todo: 'BUG: time.mjs showTime() throws RangeError "Invalid time value" for a bad date; ui.mjs when() calls it, so one bad stored value crashes the whole page' }, () => {
-  for (const bad of ['garbage', '2026-13-01 00:00:00', new Date('x')]) assert.doesNotThrow(() => showTime(bad, 'UTC'), String(bad));
-  assert.doesNotThrow(() => when({ tz: 'UTC' }, 'garbage'));
+test('a bad stored time shows as blank and does not break the page', () => {
+  for (const bad of ['garbage', '2026-13-01 00:00:00', new Date('x')]) assert.equal(showTime(bad, 'UTC'), '', String(bad));
+  assert.equal(when({ tz: 'UTC' }, 'garbage'), '');
+  assert.equal(showTime('2026-12-15 10:00:00', 'Asia/Kolkata'), '2026-12-15 15:30', 'good times still show');
 });
 
-test('a missing time zone is not counted as valid', { todo: 'BUG (minor): time.mjs validTz(undefined) returns true, because Intl falls back to the machine zone' }, () => {
-  assert.equal(validTz(undefined), false);
+test('a missing or empty time zone is not counted as valid; a person without one sees UTC', () => {
+  for (const tz of [undefined, null, '', '  ', 'Not/AZone']) assert.equal(validTz(tz), false, String(tz));
+  assert.equal(validTz('Asia/Kolkata'), true);
+  assert.equal(showTime('2026-12-15 10:00:00', undefined), '2026-12-15 10:00');
 });
 
 // ---------- events and counters ----------

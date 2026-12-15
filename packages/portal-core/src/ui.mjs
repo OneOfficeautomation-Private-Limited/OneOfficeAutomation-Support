@@ -13,7 +13,7 @@ export function table(rows, cols, { empty = 'Nothing here yet.' } = {}) {
 }
 
 export const badge = (text, kind = '') => html`<span class="badge ${kind}">${text}</span>`;
-export const when = (ctx, t) => (t ? html`<time datetime="${String(t).replace(' ', 'T')}Z" title="${showTime(t, 'UTC')} UTC">${showTime(t, ctx.tz)}</time>` : '');
+export const when = (ctx, t) => { const shown = t ? showTime(t, ctx.tz) : ''; return shown ? html`<time datetime="${String(t).replace(' ', 'T')}Z" title="${showTime(t, 'UTC')} UTC">${shown}</time>` : ''; };
 
 /** Previous / next links that keep the other query values. */
 export function pager(ctx, { page, more }) {
